@@ -7,6 +7,7 @@ import { ContentType } from "../Providers/HymnsDataProvider/Models/IVariationInf
 import BookletDetails, { BookletSelectionState, getSelectableVariations, getSelectedBookletServices, variationKey } from "./BookletDetails";
 import ContentText from "./ContentText";
 import HymnContentFromService from "./HymnContentFromService";
+import RouteScroll from "./RouteScroll";
 import ServiceContents from "./ServiceContents";
 import YouTube from "./YoutubeVideo";
 
@@ -26,13 +27,14 @@ const service: IServiceInfo = { id: "basil", name: "Basil", displayName: "Basil"
     ] };
 
 describe("shared content reader views", () => {
+    beforeEach(() => jest.spyOn(window, "scrollTo").mockImplementation(() => {}));
     afterEach(() => jest.restoreAllMocks());
-    const reader = (path: string) => render(<MemoryRouter initialEntries={[path]}>
+    const reader = (path: string) => render(<MemoryRouter initialEntries={[path]}><RouteScroll /><main id="main-content" tabIndex={-1}>
         <Routes>
             <Route path="/seasons/:seasonId/services/:serviceId/formats/:formatId" element={<HymnContentFromService seasonInfo={season} />} />
             <Route path="/seasons/:seasonId/services/:serviceId/hymns/:hymnId/formats/:formatId" element={<HymnContentFromService seasonInfo={season} />} />
         </Routes>
-    </MemoryRouter>);
+    </main></MemoryRouter>);
 
     it("shows every service hymn and variation in their configured orders", async () => {
         jest.spyOn(HymnsDataProvider.prototype, "getService").mockResolvedValue(service);
@@ -51,6 +53,89 @@ describe("shared content reader views", () => {
         expect(screen.getByText("later second")).toBeInTheDocument();
         expect(screen.queryByText("earlier content")).not.toBeInTheDocument();
         expect(document.title).toContain("Contextual later title");
+    });
+
+    it("opens Hymns next to Settings and navigates in service order with a supported format", async () => {
+        const loadService = jest.spyOn(HymnsDataProvider.prototype, "getService").mockResolvedValue(service);
+        reader("/seasons/annual/services/basil/hymns/later/formats/3?lang=en");
+        await screen.findByText("vertical");
+        const trigger = screen.getByRole("button", { name: "Hymns" });
+        expect(within(screen.getByRole("group", { name: "Reader tools" })).getAllByRole("button").slice(0, 2))
+            .toEqual([trigger, screen.getByRole("button", { name: "Settings" })]);
+        fireEvent.click(trigger);
+        const panel = screen.getByRole("region", { name: "Basil" });
+        const list = within(panel).getByRole("list", { name: "Service hymns" });
+        expect(within(list).getAllByRole("listitem").map(item => item.textContent)).toEqual(["Earlier", "Contextual later titleCurrent"]);
+        expect(within(list).getByRole("listitem", { current: "page" })).toHaveFocus();
+        expect(within(panel).getByRole("link", { name: "Next" })).toHaveAttribute("aria-disabled", "true");
+        fireEvent.keyDown(panel, { key: "Escape" });
+        expect(panel).not.toBeVisible();
+        expect(trigger).toHaveFocus();
+
+        fireEvent.click(trigger);
+        const previous = within(panel).getByRole("link", { name: /Previous/ });
+        expect(previous).toHaveAttribute("href", "/seasons/annual/services/basil/hymns/earlier/formats/2?lang=en");
+        fireEvent.click(previous);
+        const heading = await screen.findByRole("heading", { name: "Earlier" });
+        await act(async () => { await new Promise(resolve => window.requestAnimationFrame(resolve)); });
+        expect(heading).toHaveFocus();
+        expect(screen.getByRole("button", { name: "Hymns" })).toHaveAttribute("aria-expanded", "false");
+        expect(loadService).toHaveBeenCalledTimes(1);
+    });
+
+    it("lists service hymns without implying a current hymn on the full-service view", async () => {
+        jest.spyOn(HymnsDataProvider.prototype, "getService").mockResolvedValue(service);
+        reader("/seasons/annual/services/basil/formats/2");
+        fireEvent.click(await screen.findByRole("button", { name: "Hymns" }));
+        const panel = screen.getByRole("region", { name: "Basil" });
+        const earlier = within(panel).getByRole("link", { name: "Earlier" });
+        expect(earlier).toHaveFocus();
+        expect(earlier).toHaveAttribute("href", "/seasons/annual/services/basil/hymns/earlier/formats/2");
+        expect(within(panel).queryByRole("navigation")).not.toBeInTheDocument();
+        fireEvent.pointerDown(document.body);
+        expect(panel).not.toBeVisible();
+    });
+
+    it.each([
+        { id: "later", name: /Previous/, title: "Earlier", pointerType: "mouse", action: "Previous" },
+        { id: "earlier", name: /Next/, title: "Contextual later title", pointerType: "mouse", action: "Next" },
+        { id: "earlier", name: /^Contextual later title$/, title: "Contextual later title", pointerType: "touch", action: "a hymn row" }
+    ])("follows $action after focus leaves the popup before the click", async ({ id, name, title, pointerType }) => {
+        jest.spyOn(HymnsDataProvider.prototype, "getService").mockResolvedValue(service);
+        reader(`/seasons/annual/services/basil/hymns/${id}/formats/2`);
+        const toggle = await screen.findByRole("button", { name: "Hymns" });
+        fireEvent.click(toggle);
+        const panel = screen.getByRole("region", { name: "Basil" });
+        const link = within(panel).getByRole("link", { name });
+        fireEvent.pointerDown(link, { pointerType });
+        // WebKit may focus the reader between pointerdown and click, including after pointerup on tap.
+        if (pointerType === "touch") fireEvent.pointerUp(link, { pointerType });
+        act(() => screen.getByRole("main").focus());
+        expect(link).toBeVisible();
+        if (pointerType === "mouse") fireEvent.pointerUp(link, { pointerType });
+        fireEvent.click(link);
+        expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Hymns" })).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("dismisses the Hymns popup when keyboard focus leaves it", async () => {
+        jest.spyOn(HymnsDataProvider.prototype, "getService").mockResolvedValue(service);
+        reader("/seasons/annual/services/basil/hymns/later/formats/2");
+        const toggle = await screen.findByRole("button", { name: "Hymns" });
+        fireEvent.click(toggle);
+        const panel = screen.getByRole("region", { name: "Basil" });
+        fireEvent.keyDown(within(panel).getByRole("listitem", { current: "page" }), { key: "Tab" });
+        const settings = screen.getByRole("button", { name: "Settings" });
+        act(() => settings.focus());
+        expect(panel).not.toBeVisible();
+        expect(settings).toHaveFocus();
+    });
+
+    it("omits the Hymns button when the service contains one hymn", async () => {
+        jest.spyOn(HymnsDataProvider.prototype, "getService").mockResolvedValue({ ...service, hymns: [service.hymns![1]] });
+        reader("/seasons/annual/services/basil/hymns/earlier/formats/2");
+        await screen.findByText("earlier content");
+        expect(screen.queryByRole("button", { name: "Hymns" })).not.toBeInTheDocument();
     });
 
     it("retains the hymn and service dropdown links", async () => {
