@@ -1,6 +1,6 @@
 import { faListUl } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { strings } from "../l8n";
 import { IHymnInfo } from "../Providers/HymnsDataProvider/Models/IHymnInfo";
 import { getFormatLinks } from "./formatLinks";
@@ -21,14 +21,15 @@ export default function HymnNavigation({ hymns, hymnId, formatId, servicePath, s
     const root = useRef<HTMLDivElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
     const panel = useRef<HTMLElement>(null);
+    const pointerInside = useRef(false);
     const panelId = useId();
     const titleId = useId();
     const current = hymns.findIndex(hymn => hymn.id === hymnId);
 
-    function close() {
+    const close = useCallback(() => {
         setOpen(false);
         trigger.current?.focus({ preventScroll: true });
-    }
+    }, []);
 
     useLayoutEffect(() => {
         if (!open || !panel.current || !trigger.current) return;
@@ -62,12 +63,27 @@ export default function HymnNavigation({ hymns, hymnId, formatId, servicePath, s
 
     useEffect(() => {
         if (!open) return;
-        const dismissOutside = (event: PointerEvent) => {
-            if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+        const onPointerDown = (event: PointerEvent) => {
+            pointerInside.current = event.target instanceof Node && !!root.current?.contains(event.target);
+            if (!pointerInside.current) setOpen(false);
         };
-        document.addEventListener("pointerdown", dismissOutside);
-        return () => document.removeEventListener("pointerdown", dismissOutside);
-    }, [open]);
+        const onKeyDown = (event: KeyboardEvent) => {
+            pointerInside.current = false;
+            if (event.key === "Escape" && !event.defaultPrevented) {
+                event.preventDefault();
+                close();
+            } else if (event.key === "Tab" && !root.current?.contains(document.activeElement)) {
+                setOpen(false);
+            }
+        };
+        document.addEventListener("pointerdown", onPointerDown, true);
+        document.addEventListener("keydown", onKeyDown);
+        return () => {
+            pointerInside.current = false;
+            document.removeEventListener("pointerdown", onPointerDown, true);
+            document.removeEventListener("keydown", onKeyDown);
+        };
+    }, [open, close]);
 
     function destination(hymn: IHymnInfo) {
         const formats = getFormatLinks(Object.fromEntries((hymn.formats ?? []).map(format =>
@@ -88,15 +104,10 @@ export default function HymnNavigation({ hymns, hymnId, formatId, servicePath, s
 
     return <div className="hymn-navigation" ref={root}
         onBlur={event => {
-            if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+            // Safari can focus the reader before an in-popup click or tap activates its link.
+            if (!pointerInside.current && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
         }}
-        onKeyDown={event => {
-            if (open && event.key === "Escape") {
-                event.stopPropagation();
-                event.preventDefault();
-                close();
-            }
-        }}>
+        onClick={() => { pointerInside.current = false; }}>
         <button className="reader-tool hymn-navigation-trigger" type="button" ref={trigger}
             aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
             <FontAwesomeIcon icon={faListUl} aria-hidden="true" /> {strings.hymns}
