@@ -3,7 +3,7 @@ import { useLocation, useNavigationType } from "react-router-dom";
 
 /** New routes start at the reader heading; Back restores the saved reading position. */
 export default function RouteScroll() {
-    const { key, pathname, hash } = useLocation();
+    const { key, pathname, hash, state } = useLocation();
     const action = useNavigationType();
     const positions = useRef(new Map<string, number>());
     useEffect(() => {
@@ -14,9 +14,11 @@ export default function RouteScroll() {
     useEffect(() => {
         if (hash) return;
         const returning = action === "POP" && positions.current.has(key);
+        const focusHymnHeading = action === "PUSH" && state?.focusHymnHeading === true;
         const target = returning ? positions.current.get(key)! : 0;
         let frame: number;
         let observer: ResizeObserver | undefined;
+        let headingObserver: MutationObserver | undefined;
         // Content may load after navigation; keep restoring only until it can fit.
         const restore = () => {
             window.scrollTo({ top: target, behavior: "auto" });
@@ -27,9 +29,25 @@ export default function RouteScroll() {
         }
         frame = window.requestAnimationFrame(() => {
             restore();
-            if (action !== "POP") document.getElementById("main-content")?.focus({ preventScroll: true });
+            const main = document.getElementById("main-content");
+            if (!main || action === "POP") return;
+            main.focus({ preventScroll: true });
+            if (!focusHymnHeading) return;
+            const focusHeading = () => {
+                const heading = main.querySelector<HTMLElement>("[data-hymn-reader] :is(.content-heading h2, section h3)");
+                if (!heading) return false;
+                headingObserver?.disconnect();
+                heading.tabIndex = -1;
+                heading.focus({ preventScroll: true });
+                heading.scrollIntoView?.({ block: "start" });
+                return true;
+            };
+            if (!focusHeading()) {
+                headingObserver = new MutationObserver(focusHeading);
+                headingObserver.observe(main, { childList: true, subtree: true });
+            }
         });
-        const stop = () => { observer?.disconnect(); window.cancelAnimationFrame(frame); };
+        const stop = () => { observer?.disconnect(); headingObserver?.disconnect(); window.cancelAnimationFrame(frame); };
         window.addEventListener("wheel", stop, { once: true });
         window.addEventListener("touchstart", stop, { once: true });
         window.addEventListener("keydown", stop, { once: true });
@@ -40,6 +58,6 @@ export default function RouteScroll() {
             stop(); window.removeEventListener("wheel", stop); window.removeEventListener("touchstart", stop);
             window.removeEventListener("scroll", save); window.removeEventListener("keydown", stop); window.clearTimeout(timeout);
         };
-    }, [key, pathname, hash, action]);
+    }, [key, pathname, hash, action, state]);
     return null;
 }

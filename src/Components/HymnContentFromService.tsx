@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { EnvironmentContext } from "../Contexts/Environment/EnvironmentContext";
 import { strings } from "../l8n";
 import { LanguageContext } from "../LanguageContext";
@@ -12,11 +12,13 @@ import ReaderContents from "./ReaderContents";
 import ContentLoadError from "./ContentLoadError";
 import ContentPageSettingPane from "./ContentPageSettingPane";
 import FormatBar from "./FormatBar";
+import HymnNavigation from "./HymnNavigation";
 import InvalidAddressMessage from "./InvalidAddressMessage";
 import LoadingSpinner from "./LoadingSpinner";
 
 export default function HymnContentFromService({ seasonInfo }: { seasonInfo: ISeasonInfo }) {
     const { seasonId = "", serviceId = "", hymnId, formatId = "" } = useParams();
+    const { key: locationKey } = useLocation();
     const { languageProperties } = useContext(LanguageContext);
     const { environmentProperties } = useContext(EnvironmentContext);
     const [service, setService] = useState<IServiceInfo>();
@@ -51,10 +53,11 @@ export default function HymnContentFromService({ seasonInfo }: { seasonInfo: ISe
     if (!service || !formatName || (hymnId && !selectedHymn)) return <InvalidAddressMessage />;
 
     const shownHymns = hymnId ? [selectedHymn!] : hymns;
+    const servicePath = `/seasons/${seasonId}/services/${serviceId}`;
     const formatsMap: StringMap<string | undefined> = {};
     for (const hymn of shownHymns) {
         for (const format of hymn.formats ?? []) {
-            formatsMap[format.id] = `/seasons/${seasonId}/services/${serviceId}${hymnId ? `/hymns/${hymnId}` : ""}/formats/${format.id}`;
+            formatsMap[format.id] = `${servicePath}${hymnId ? `/hymns/${hymnId}` : ""}/formats/${format.id}`;
         }
     }
     if (!formatsMap[formatId]) return <InvalidAddressMessage />;
@@ -65,13 +68,18 @@ export default function HymnContentFromService({ seasonInfo }: { seasonInfo: ISe
             { title: seasonInfo.displayName, path: `/Seasons/${seasonId}` },
             { title: selectedHymn ? `${service.displayName}: ${selectedHymn.displayName}` : service.displayName }
         ]} />
-        <ContentPageSettingPane />
+        <ContentPageSettingPane>
+            {hymns.length > 1 && <HymnNavigation key={locationKey} hymns={hymns} hymnId={hymnId}
+                servicePath={servicePath} serviceName={service.displayName} seasonName={seasonInfo.displayName} formatId={formatId} />}
+        </ContentPageSettingPane>
         <FormatBar title={title ?? service.displayName} formatsMap={formatsMap} activeFormatId={formatId} />
-        <ReaderContents key={`${seasonId}/${serviceId}/${hymnId ?? ""}/${formatId}`} formatId={formatId}
-            view={{ view_type: hymnId ? "hymn" : "service", season_id: seasonId, service_id: serviceId, hymn_id: hymnId }}
-            entries={shownHymns.flatMap(hymn => {
-                const format = hymn.formats?.find(f => f.id === formatId);
-                return format ? [{ id: hymn.id, title: hymn.displayName, variations: format.variations ?? [] }] : [];
-            })} />
+        <div data-hymn-reader={hymnId ? "" : undefined}>
+            <ReaderContents key={`${seasonId}/${serviceId}/${hymnId ?? ""}/${formatId}`} formatId={formatId}
+                view={{ view_type: hymnId ? "hymn" : "service", season_id: seasonId, service_id: serviceId, hymn_id: hymnId }}
+                entries={shownHymns.flatMap(hymn => {
+                    const format = hymn.formats?.find(f => f.id === formatId);
+                    return format ? [{ id: hymn.id, title: hymn.displayName, variations: format.variations ?? [] }] : [];
+                })} />
+        </div>
     </>;
 }

@@ -82,6 +82,33 @@ describe("ranked search", () => {
         expect(results.map(result => result.hymn?.id)).toContain("doxology");
         expect(p.getSearchTextIndex).not.toHaveBeenCalled();
     });
+    it("orders hymn locations by catalog season order and preserves contextual titles", async () => {
+        const p = provider();
+        const seasons = [
+            { id: "papal", name: "Papal", order: 33, isDateSpecific: false },
+            { id: "annual", name: "Annual", order: 1, isDateSpecific: false },
+            { id: "saint-marys-fastfeast", name: "Saint Mary's Fast/Feast", order: 28, isDateSpecific: true },
+            { id: "kiahk", name: "Kiahk", order: 4, isDateSpecific: true }
+        ];
+        p.getSeasonList.mockResolvedValue(seasons.map(season => ({ ...season, displayName: season.name })));
+        const name = "Aspasmos Adam (Rejoice O Mary)";
+        const kiahkTitle = "Aspasmos Adam (3rd Sunday)";
+        const usages = ["annual", "kiahk", "papal", "saint-marys-fastfeast"].map(seasonId => ({
+            seasonId,
+            serviceId: "liturgy",
+            name: seasonId === "kiahk" ? kiahkTitle : name
+        }));
+        p.getReferenceIndex.mockResolvedValue({ aspasmos: { ...reference(name), usages } });
+
+        const [result] = await searchContent(p, "rejoice o mary", "en");
+
+        expect(result.hymn?.references.map(ref => [ref.seasonId, ref.hymnName])).toEqual([
+            ["annual", name],
+            ["kiahk", kiahkTitle],
+            ["saint-marys-fastfeast", name],
+            ["papal", name]
+        ]);
+    });
     it("preserves IDs, Arabic titles, contextual names and locale display", async () => {
         const p = provider();
         expect((await searchContent(p, "psalm", "ar"))[0].hymn?.name).toBe("مزمور ١٥٠");
