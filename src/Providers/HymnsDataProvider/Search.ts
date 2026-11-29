@@ -40,6 +40,8 @@ export async function searchContent(provider: IHymnsDataProvider, query: string,
 async function rankResults(provider: IHymnsDataProvider, needle: string, copticNeedle: string, language: string, seasons: ISeasonInfo[],
     index: IReferenceIndex, documents: SearchTextDocument[], serviceNames: Map<string, ReturnType<IHymnsDataProvider["getService"]>>): Promise<ISearchResult[]> {
     const score = (...values: (string | undefined)[]) => Math.max(0, ...values.map(value => titleMatchScore(needle, value)));
+    const seasonsById = new Map(seasons.map(season => [season.id, season]));
+    const seasonOrder = (id: string) => seasonsById.get(id)?.order ?? Number.MAX_SAFE_INTEGER;
     const ranked: { score: number; result: ISearchResult }[] = seasons.flatMap(season => {
         const rank = score(season.id, season.name, season.nameAr);
         return rank ? [{ score: rank, result: { type: "season" as const, season } }] : [];
@@ -72,7 +74,7 @@ async function rankResults(provider: IHymnsDataProvider, needle: string, copticN
         const references = [];
         const seen = new Set<string>();
         for (const use of matchingUses) {
-            const season = seasons.find(s => s.id === use.seasonId);
+            const season = seasonsById.get(use.seasonId);
             if (!season) continue;
             const path = `${use.seasonId}/${use.serviceId}`;
             if (seen.has(path)) continue;
@@ -89,6 +91,7 @@ async function rankResults(provider: IHymnsDataProvider, needle: string, copticN
             references.push({ seasonId: use.seasonId, seasonName: season.displayName,
                 serviceId: use.serviceId, serviceName: service.displayName, hymnName: localizedName(use, language) });
         }
+        references.sort((a, b) => seasonOrder(a.seasonId) - seasonOrder(b.seasonId));
         if (references.length) ranked.push({ score: rank, result: { type: "hymn", hymn: { id, name: localizedName(entry, language), references,
             ...(snippet ? { snippet: excerpt(snippet.text, isCopticPassage(snippet.language) ? copticNeedle : needle, isCopticPassage(snippet.language)), snippetLanguage: snippet.language } : {}) } } });
     }
