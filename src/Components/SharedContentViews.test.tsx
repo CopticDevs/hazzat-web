@@ -96,6 +96,41 @@ describe("shared content reader views", () => {
         expect(panel).not.toBeVisible();
     });
 
+    it.each([
+        { id: "later", name: /Previous/, title: "Earlier", pointerType: "mouse", action: "Previous" },
+        { id: "earlier", name: /Next/, title: "Contextual later title", pointerType: "mouse", action: "Next" },
+        { id: "earlier", name: /^Contextual later title$/, title: "Contextual later title", pointerType: "touch", action: "a hymn row" }
+    ])("follows $action after focus leaves the popup before the click", async ({ id, name, title, pointerType }) => {
+        jest.spyOn(HymnsDataProvider.prototype, "getService").mockResolvedValue(service);
+        reader(`/seasons/annual/services/basil/hymns/${id}/formats/2`);
+        const toggle = await screen.findByRole("button", { name: "Hymns" });
+        fireEvent.click(toggle);
+        const panel = screen.getByRole("region", { name: "Basil" });
+        const link = within(panel).getByRole("link", { name });
+        fireEvent.pointerDown(link, { pointerType });
+        // WebKit may focus the reader between pointerdown and click, including after pointerup on tap.
+        if (pointerType === "touch") fireEvent.pointerUp(link, { pointerType });
+        act(() => screen.getByRole("main").focus());
+        expect(link).toBeVisible();
+        if (pointerType === "mouse") fireEvent.pointerUp(link, { pointerType });
+        fireEvent.click(link);
+        expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Hymns" })).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("dismisses the Hymns popup when keyboard focus leaves it", async () => {
+        jest.spyOn(HymnsDataProvider.prototype, "getService").mockResolvedValue(service);
+        reader("/seasons/annual/services/basil/hymns/later/formats/2");
+        const toggle = await screen.findByRole("button", { name: "Hymns" });
+        fireEvent.click(toggle);
+        const panel = screen.getByRole("region", { name: "Basil" });
+        fireEvent.keyDown(within(panel).getByRole("listitem", { current: "page" }), { key: "Tab" });
+        const settings = screen.getByRole("button", { name: "Settings" });
+        act(() => settings.focus());
+        expect(panel).not.toBeVisible();
+        expect(settings).toHaveFocus();
+    });
+
     it("omits the Hymns button when the service contains one hymn", async () => {
         jest.spyOn(HymnsDataProvider.prototype, "getService").mockResolvedValue({ ...service, hymns: [service.hymns![1]] });
         reader("/seasons/annual/services/basil/hymns/earlier/formats/2");
