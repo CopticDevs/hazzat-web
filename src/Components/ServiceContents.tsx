@@ -1,11 +1,14 @@
 import { ContentLandingView } from "../Contexts/ContentViewContext";
 import InvalidAddressMessage from "./InvalidAddressMessage";
 import { useContext, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { EnvironmentContext } from "../Contexts/Environment/EnvironmentContext";
 import { LanguageContext } from "../LanguageContext";
 import { HymnsDataProvider } from "../Providers/HymnsDataProvider/HymnsDataProvider";
 import { IHymnInfo } from "../Providers/HymnsDataProvider/Models/IHymnInfo";
+import { ISeasonInfo } from "../Providers/HymnsDataProvider/Models/ISeasonInfo";
+import { localizedName } from "../Providers/HymnsDataProvider/SharedContent";
+import { languageFromTag } from "../sitePreferences";
 import { StringMap } from "../Types/StringMap";
 import ContentLoadError from "./ContentLoadError";
 import CrossDivider from "./CrossDivider";
@@ -16,10 +19,16 @@ import LoadingSpinner from "./LoadingSpinner";
 import MyNavLink from "./MyNavLink";
 import "./HymnRow.css";
 
-interface Props { seasonId: string; serviceId: string; serviceName: string }
+interface Props {
+    seasonId: string;
+    serviceId: string;
+    serviceName: string;
+    hymnTitleSeason?: Pick<ISeasonInfo, "name" | "nameAr" | "displayName">;
+}
 
-export default function ServiceContents({ seasonId, serviceId, serviceName }: Props) {
+export default function ServiceContents({ seasonId, serviceId, serviceName, hymnTitleSeason }: Props) {
     const { hymnId, formatId, serviceId: routeServiceId } = useParams();
+    const [searchParams] = useSearchParams();
     const { languageProperties } = useContext(LanguageContext);
     const { environmentProperties } = useContext(EnvironmentContext);
     const [hymns, setHymns] = useState<IHymnInfo[]>([]);
@@ -40,9 +49,23 @@ export default function ServiceContents({ seasonId, serviceId, serviceName }: Pr
         return () => { active = false; };
     }, [seasonId, serviceId, languageProperties.localeName, environmentProperties.baseUrl, environmentProperties.cloudFrontUrl, retry]);
 
+    const selectedHymn = hymnId ? hymns.find(hymn => hymn.id === hymnId) : undefined;
+    const titleLanguage = languageFromTag(searchParams.get("lang")) ?? "en";
+    const title = !loading && !failed && hymnTitleSeason && selectedHymn
+        ? `${localizedName(hymnTitleSeason, titleLanguage)} - ${localizedName(selectedHymn, titleLanguage)}`
+        : undefined;
+    const seasonDisplayName = hymnTitleSeason?.displayName;
+    useEffect(() => {
+        if (!title) return;
+        document.title = title;
+        return () => {
+            if (document.title === title) document.title = `${seasonDisplayName} - hazzat.com`;
+        };
+    }, [title, seasonDisplayName]);
+
     if (loading) return <LoadingSpinner />;
     if (failed) return <ContentLoadError retry={() => setRetry(value => value + 1)} />;
-    if (hymnId && !hymns.some(hymn => hymn.id === hymnId)) return <InvalidAddressMessage />;
+    if (hymnId && !selectedHymn) return <InvalidAddressMessage />;
     const formatsMap: StringMap<string | undefined> = {};
     for (const hymn of hymns) {
         for (const format of hymn.formats ?? []) formatsMap[format.id] = `/seasons/${seasonId}/services/${serviceId}/formats/${format.id}`;
@@ -56,7 +79,7 @@ export default function ServiceContents({ seasonId, serviceId, serviceName }: Pr
                 <FormatOptionsContextMenu title={serviceName} formatsMap={formatsMap} />
             </div> : <HymnTitle content={serviceName} />}
         </div>
-        {hymns.filter(h => !hymnId || h.id === hymnId).map((hymn, index) => <HymnRow
+        {(selectedHymn ? [selectedHymn] : hymns).map((hymn, index) => <HymnRow
             key={`${seasonId}/${serviceId}/${hymn.id}`} hymn={hymn} seasonId={seasonId} serviceId={serviceId}
             isAlternate={index % 2 === 1} isExpanded={hymnId === hymn.id} selectedFormatId={formatId} />)}
         <CrossDivider />

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import App from './App';
@@ -8,6 +8,8 @@ import { IServiceInfo } from './Providers/HymnsDataProvider/Models/IServiceInfo'
 import { ContentLanguage, ContentType } from './Providers/HymnsDataProvider/Models/IVariationInfo';
 import { strings, ArabicLanguageProperties } from './l8n';
 import { LanguageContext } from './LanguageContext';
+import LanguageProvider from './LanguageProvider';
+import { languageStorageKey } from './sitePreferences';
 
 jest.mock('axios', () => ({ create: jest.fn() }));
 jest.mock('./Components/Header', () => () => null);
@@ -32,6 +34,38 @@ beforeEach(() => {
     jest.spyOn(HymnsDataProvider.prototype, 'getService').mockImplementation(async (_season, id) => id === 'basil' ? service : id === 'empty' ? { ...service, id, hymns: [] } : undefined);
 });
 afterEach(() => { jest.restoreAllMocks(); strings.setLanguage('en'); });
+
+it.each([
+    ['', 'ar', 'ar', 'Annual - First hymn'],
+    ['?lang=unsupported', 'ar', 'ar', 'Annual - First hymn'],
+    ['?lang=ar-EG', 'en', 'ar', 'سنوي - اللحن الأول'],
+    ['?lang=en', 'ar', 'en', 'Annual - First hymn'],
+])('uses the explicit link language for the hymn tab title (%s, saved %s)', async (query, saved, navigationLanguage, title) => {
+    const previousPreference = localStorage.getItem(languageStorageKey);
+    const localizedSeason = { ...season, nameAr: 'سنوي', displayName: navigationLanguage === 'ar' ? 'سنوي' : season.name };
+    const hymn = service.hymns![0];
+    const localizedHymn = { ...hymn, nameAr: 'اللحن الأول', displayName: navigationLanguage === 'ar' ? 'اللحن الأول' : hymn.name };
+    const localizedService = { ...service, hymns: [localizedHymn] };
+    jest.mocked(HymnsDataProvider.prototype.getSeasonList).mockResolvedValue([localizedSeason]);
+    jest.mocked(HymnsDataProvider.prototype.getService).mockResolvedValue(localizedService);
+    localStorage.setItem(languageStorageKey, saved);
+    const servicePath = '/seasons/annual/services/basil';
+    const view = render(<MemoryRouter initialEntries={[`${servicePath}/hymns/first/${query}`]}>
+        <LanguageProvider><Navigation /><App /></LanguageProvider>
+    </MemoryRouter>);
+    try {
+        await screen.findByText('Route fixture words');
+        expect(document.documentElement.lang).toBe(navigationLanguage);
+        expect(document.title).toBe(title);
+
+        await act(async () => navigate(`${servicePath}${query}`));
+        await waitFor(() => expect(document.title).toBe(`${localizedSeason.displayName} - hazzat.com`));
+    } finally {
+        view.unmount();
+        if (previousPreference === null) localStorage.removeItem(languageStorageKey);
+        else localStorage.setItem(languageStorageKey, previousPreference);
+    }
+});
 
 it('preserves nested hymn links, query settings and Back/Forward across repeated navigation', async () => {
     open('/Seasons/annual/services/basil?lang=en&env=ppe');

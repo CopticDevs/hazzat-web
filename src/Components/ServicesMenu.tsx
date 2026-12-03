@@ -7,6 +7,7 @@ import { EnvironmentContext } from "../Contexts/Environment/EnvironmentContext";
 import { strings } from "../l8n";
 import { LanguageContext } from "../LanguageContext";
 import { HymnsDataProvider } from "../Providers/HymnsDataProvider/HymnsDataProvider";
+import { ISeasonInfo } from "../Providers/HymnsDataProvider/Models/ISeasonInfo";
 import { IServiceInfo } from "../Providers/HymnsDataProvider/Models/IServiceInfo";
 import { HymnUtils } from "../Providers/HymnsDataProvider/Utils/HymnUtils";
 import BreadCrumb from "./BreadCrumb";
@@ -18,6 +19,7 @@ import ServiceContents from "./ServiceContents";
 interface IProps {
     seasonName: string;
     seasonId: string;
+    hymnTitleSeason?: Pick<ISeasonInfo, "name" | "nameAr" | "displayName">;
 }
 function ServicesMenu(props: IProps) {
     // Get serviceId from URL if present
@@ -69,11 +71,12 @@ function ServicesMenu(props: IProps) {
             : services;
             
         const theNodes = servicesToRender.map((service) => {
-            return <ServiceContents key={service.id} seasonId={props.seasonId} serviceId={service.id} serviceName={service.displayName} />
+            return <ServiceContents key={service.id} seasonId={props.seasonId} serviceId={service.id}
+                serviceName={service.displayName} hymnTitleSeason={props.hymnTitleSeason} />
         });
 
         setServicesNodes(theNodes);
-    }, [services, serviceIdParam, loadingDiv, props.seasonId]);
+    }, [services, serviceIdParam, loadingDiv, props.seasonId, props.hymnTitleSeason]);
 
     if (loadFailed) return <ContentLoadError retry={fetchFromBackend} />;
     if (isLoading || !isMounted.current) {
