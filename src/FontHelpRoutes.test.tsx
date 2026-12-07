@@ -69,3 +69,15 @@ describe.each([
         });
     });
 });
+
+it.each([EnglishLanguageProperties, ArabicLanguageProperties])("offers the combined 2.0 download in $localeName", languageProperties => {
+    strings.setLanguage(languageProperties.localeName);
+    render(
+        <LanguageContext.Provider value={{ languageProperties }}>
+            <MemoryRouter initialEntries={["/Fonts/HazzatFont?lang=" + languageProperties.localeName]}><App /></MemoryRouter>
+        </LanguageContext.Provider>
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("v2.0");
+    expect(screen.getByRole("link", { name: strings.downloadHazzatFont })).toHaveAttribute("href", "/downloads/Hazzat_v2_0.zip");
+    expect(screen.getByText(strings.hazzatCombinedFontContents)).toHaveTextContent("Hazzat_Arabic.ttf");
+});
