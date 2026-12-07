@@ -67,9 +67,9 @@ function createFontSources(): BookletFontSources {
         arabic: readFont("NotoNaskhArabic-Regular.ttf"),
         coptic: readFont("cs_avva_shenouda.ttf"),
         copticFallback: readFont("cs_new_athanasius.ttf"),
-        hazzat: readFont("hazzat1_10a.ttf"),
+        hazzat: readFont("Hazzat2-RC1.ttf"),
         hazzatVertical: readFont("HazzatV.ttf"),
-        hazzatArabic: readFont("HazzatA.ttf"),
+        hazzatArabic: readFont("HazzatArabic2-RC1.ttf"),
         hazzatVerticalArabic: readFont("HazzatVA.ttf")
     };
 }
@@ -765,6 +765,15 @@ describe("BookletPdfGenerator", () => {
 
         expect(getDrawableRunText(line, 0)).toBe("نَ");
         expect(getDrawableRunText(line, 2)).toBe("مُ");
+    });
+
+    it("passes combined vertical Arabic modifiers to the font in the typed order", () => {
+        const [line] = parseHazzatHtmlToLines(
+            '<span class="HazzatAFont">د+ح-حو</span><span class="HazzatVAFont">ازن</span>', "arabic", true);
+        expect(getDrawableRunText(line, 0)).toBe("د+ح-حو");
+        expect(getDrawableRunText(line, 1)).toBe("نزا");
+        const wrapped = wrapRuns([{ ...line[0], size: 10 }], createFakeFonts(), 15);
+        expect(wrapped.flat().map(run => run.text)).toEqual(["د+", "ح-", "حو"]);
     });
 
     it("reverses Arabic Hazzat chunks for RTL PDF drawing", () => {

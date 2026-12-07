@@ -1,6 +1,6 @@
 import { IHymnsDataProvider } from "./IHymnsDataProvider";
 import { ISearchResult } from "./Models/ISearchResult";
-import { IReferenceIndex } from "./Models/IReferenceIndex";
+import { IReferenceIndex, IHymnUsage } from "./Models/IReferenceIndex";
 import { ISeasonInfo } from "./Models/ISeasonInfo";
 import { localizedName } from "./SharedContent";
 import { normalizeSearch, normalizeCopticSearch, validSearchQuery, asSearchPassage, isCopticPassage, SearchPassage, SearchTextDocument, titleMatchScore } from "./SearchMatching";
@@ -60,8 +60,8 @@ async function rankResults(provider: IHymnsDataProvider, needle: string, copticN
         textMatches.get(doc.hymnId)!.set(`${doc.seasonId}/${doc.serviceId}`, passage);
     }
     const candidates = Object.entries(index).flatMap(([id, entry]) => {
-        const canonicalScore = score(id, entry.name, entry.nameAr);
-        const uses = entry.usages ?? entry.services.map(path => {
+        const canonicalScore = score(id.includes("/") ? undefined : id, entry.name, entry.nameAr);
+        const uses: IHymnUsage[] = entry.usages ?? entry.services.map(path => {
             const [seasonId, serviceId] = path.split("/");
             return { seasonId, serviceId, name: entry.name, nameAr: entry.nameAr };
         });
@@ -89,7 +89,8 @@ async function rankResults(provider: IHymnsDataProvider, needle: string, copticN
             const service = await request;
             if (!service) throw new Error("Unable to load a search result");
             references.push({ seasonId: use.seasonId, seasonName: season.displayName,
-                serviceId: use.serviceId, serviceName: service.displayName, hymnName: localizedName(use, language) });
+                serviceId: use.serviceId, serviceName: service.displayName, hymnName: localizedName(use, language),
+                ...(use.hymnId ? { hymnId: use.hymnId } : {}) });
         }
         references.sort((a, b) => seasonOrder(a.seasonId) - seasonOrder(b.seasonId));
         if (references.length) ranked.push({ score: rank, result: { type: "hymn", hymn: { id, name: localizedName(entry, language), references,

@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => {
     // Disable Vite's automatic VITE_* exposure; the whitelist below is the public API.
     envPrefix: [],
     define: {
-      ...publicDefinitions(env),
+      ...publicDefinitions({ REACT_APP_HAZZAT_CONTENT_VERSION: "6", ...env }),
       'process.env.PUBLIC_URL': JSON.stringify(base.replace(/\/$/, '')),
     },
     plugins: [

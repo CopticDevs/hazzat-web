@@ -33,7 +33,7 @@ steps:
     customCommand: 'run lint'
 
 - task: Npm@1
-  displayName: 'npm build (v5)'
+  displayName: 'npm build (v6)'
   env:
     REACT_APP_HAZZAT_CONTENT_BASE_URL: 'https://d1zhmhuei1bwco.cloudfront.net'
   inputs:

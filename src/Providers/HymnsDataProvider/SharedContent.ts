@@ -8,7 +8,7 @@ export const SHARED_TYPES = ["Text", "Hazzat", "VerticalHazzat", "MusicalNotes",
 export type SharedContentType = typeof SHARED_TYPES[number];
 
 export interface SharedHymnIdentity {
-    schemaVersion: 5;
+    schemaVersion: 5 | 6;
     id: string;
     name: string;
     nameAr?: string;
@@ -24,12 +24,12 @@ export interface SharedHymnAssignment {
     order: number;
     name?: string;
     nameAr?: string;
-    formats: Record<string, {contentId: string; name: string; nameAr?: string}[]>;
+    formats: Record<string, { id?: string; contentId: string; name: string; nameAr?: string }[]>;
     formatMetadata?: Record<string, { name: string; nameAr?: string; order: number; position?: number }>;
 }
 
 export interface SharedService {
-    schemaVersion: 5;
+    schemaVersion: 5 | 6;
     id: string;
     seasonId: string;
     name: string;
@@ -68,18 +68,18 @@ export function formatType(format: string): SharedContentType {
     return SHARED_TYPES[Number(format) - 1];
 }
 
-export function validateIdentity(value: unknown, id: string): SharedHymnIdentity {
+export function validateIdentity(value: unknown, id: string, version: 5 | 6 = 5): SharedHymnIdentity {
     object(value);
-    if (value.schemaVersion !== 5 || value.id !== id) throw new Error(`Hymn identity mismatch: ${id}`);
+    if (value.schemaVersion !== version || value.id !== id) throw new Error(`Hymn identity mismatch: ${id}`);
     safeContentId(id);
     validateEnglishTitle(value.name);
     optionalName(value.nameAr);
     return value as unknown as SharedHymnIdentity;
 }
 
-export function validateService(value: unknown, seasonId: string, serviceId: string): SharedService {
+export function validateService(value: unknown, seasonId: string, serviceId: string, version: 5 | 6 = 5): SharedService {
     object(value);
-    if (value.schemaVersion !== 5 || value.id !== serviceId || value.seasonId !== seasonId || !Array.isArray(value.hymns)) {
+    if (value.schemaVersion !== version || value.id !== serviceId || value.seasonId !== seasonId || !Array.isArray(value.hymns)) {
         throw new Error(`Service identity mismatch: ${seasonId}/${serviceId}`);
     }
     safeContentId(seasonId);
@@ -101,11 +101,15 @@ export function validateService(value: unknown, seasonId: string, serviceId: str
         object(binding.formats);
         for (const [format, ids] of Object.entries(binding.formats)) {
             formatType(format);
-            if (!Array.isArray(ids) || new Set(ids.map(ref => ref?.contentId)).size !== ids.length) throw new Error("Invalid or duplicate content assignment");
+            if (!Array.isArray(ids) || new Set(ids.map(ref => version === 6 ? ref?.id : ref?.contentId)).size !== ids.length) throw new Error("Invalid or duplicate content assignment");
             for (const ref of ids) {
                 object(ref);
                 if (typeof ref.contentId !== "string") throw new Error("Invalid content reference");
                 validateUuid(ref.contentId);
+                if (version === 6) {
+                    if (typeof ref.id !== "string") throw new Error("Invalid local variation ID");
+                    safeContentId(ref.id);
+                }
                 validateEnglishTitle(ref.name);
                 optionalName(ref.nameAr);
             }
@@ -127,9 +131,9 @@ export function validateService(value: unknown, seasonId: string, serviceId: str
     return value as unknown as SharedService;
 }
 
-export function validateLibraryRecord(value: unknown, id: string): SharedLibraryRecord {
+export function validateLibraryRecord(value: unknown, id: string, version: 5 | 6 = 5): SharedLibraryRecord {
     validateUuid(id);
-    const identity = validateIdentity(value, id);
+    const identity = validateIdentity(value, id, version);
     const record = identity as SharedLibraryRecord;
     if (!SHARED_TYPES.includes(record.contentType)) throw new Error(`Unknown content type: ${id}`);
     object(record.content);
@@ -178,20 +182,20 @@ export function localizedName(value: { name: string; nameAr?: string }, language
 
 export async function resolveSharedService(
     service: SharedService,
-    readIdentity: (id: string) => Promise<SharedHymnIdentity>,
+    readIdentity: ((id: string) => Promise<SharedHymnIdentity>) | undefined,
     readContent: (id: string) => Promise<SharedLibraryRecord>,
     language: string
 ): Promise<IServiceInfo> {
     const hymns: IHymnInfo[] = await Promise.all(service.hymns.map(async binding => {
-        const identity = await readIdentity(binding.hymnId);
-        const title = assignmentTitle(binding, identity);
+        const title = readIdentity ? assignmentTitle(binding, await readIdentity(binding.hymnId)) :
+            { name: binding.name!, nameAr: binding.nameAr };
         const formats = await Promise.all(Object.entries(binding.formats).filter(([, ids]) => ids.length > 0).map(async ([id, ids]) => {
             const variations = await Promise.all(ids.map(async (reference, index) => {
                 const contentId = reference.contentId;
                 const record = await readContent(contentId);
                 if (record.contentType !== formatType(id)) throw new Error(`Content type mismatch: ${contentId}`);
                 return {
-                    id: contentId, name: reference.name, nameAr: reference.nameAr,
+                    id: service.schemaVersion === 6 ? reference.id! : contentId, name: reference.name, nameAr: reference.nameAr,
                     displayName: localizedName(reference, language), order: index + 1,
                     content: JSON.parse(JSON.stringify(record.content)) as IHymnContent
                 };
@@ -199,7 +203,7 @@ export async function resolveSharedService(
             return { id, name: formatDisplayName(id), order: Number(id), variationCount: variations.length, variations };
         }));
         formats.sort((a, b) => Number(a.id) - Number(b.id));
-        return { id: identity.id, ...title, displayName: localizedName(title, language), order: binding.order, formats };
+        return { id: binding.hymnId, ...title, displayName: localizedName(title, language), order: binding.order, formats };
     }));
     return { ...service, verse: service.verse ?? "", isDateSpecific: service.isDateSpecific ?? false,
         displayName: localizedName(service, language), hymns: hymns.sort((a, b) => a.order - b.order) };

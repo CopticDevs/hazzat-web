@@ -17,7 +17,7 @@ Embedded fonts
 }
 @font-face {
     font-family: 'Hazzat';  
-    src: url('../fonts/hazzat1_10a.ttf') format('truetype');
+    src: url('../fonts/Hazzat2-RC1.ttf') format('truetype');
     font-weight: normal;
     font-style: normal;
 }
@@ -29,7 +29,7 @@ Embedded fonts
 }
 @font-face {
     font-family: 'Hazzat Arabic';
-    src: url('../fonts/HazzatA.ttf') format('truetype');
+    src: url('../fonts/HazzatArabic2-RC1.ttf') format('truetype');
     font-weight: normal;
     font-style: normal;
 }
