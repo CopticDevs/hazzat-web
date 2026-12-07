@@ -1,11 +1,11 @@
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, PDFFont, PDFImage, PDFPage, rgb, RGB, StandardFonts, degrees } from "pdf-lib";
-import hazzatArabicFontUrl from "../fonts/HazzatArabic2-RC1.ttf";
+import hazzatArabicFontUrl from "../fonts/Hazzat_Arabic.ttf";
 import hazzatVerticalFontUrl from "../fonts/HazzatV.ttf";
 import hazzatVerticalArabicFontUrl from "../fonts/HazzatVA.ttf";
 import copticFontUrl from "../fonts/cs_avva_shenouda.ttf";
 import copticFallbackFontUrl from "../fonts/cs_new_athanasius.ttf";
-import hazzatFontUrl from "../fonts/Hazzat2-RC1.ttf";
+import hazzatFontUrl from "../fonts/Hazzat.ttf";
 import arabicFontUrl from "../fonts/NotoNaskhArabic-Regular.ttf";
 import trajanFontUrl from "../fonts/TrajanPro-Regular.ttf";
 import bookletLogoUrl from "../images/logo.svg";

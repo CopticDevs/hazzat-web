@@ -67,9 +67,9 @@ function createFontSources(): BookletFontSources {
         arabic: readFont("NotoNaskhArabic-Regular.ttf"),
         coptic: readFont("cs_avva_shenouda.ttf"),
         copticFallback: readFont("cs_new_athanasius.ttf"),
-        hazzat: readFont("Hazzat2-RC1.ttf"),
+        hazzat: readFont("Hazzat.ttf"),
         hazzatVertical: readFont("HazzatV.ttf"),
-        hazzatArabic: readFont("HazzatArabic2-RC1.ttf"),
+        hazzatArabic: readFont("Hazzat_Arabic.ttf"),
         hazzatVerticalArabic: readFont("HazzatVA.ttf")
     };
 }

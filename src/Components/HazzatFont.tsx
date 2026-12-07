@@ -31,7 +31,8 @@ function HazzatFont() {
                 </a>
             </p>
             <div style={{ textAlign: "center", paddingTop: "33px" }}>
-                <a href="/downloads/Hazzat_v1_10a.zip" rel="noopener noreferrer">
+                <p><LocalizedMessage of="hazzatCombinedFontContents" /></p>
+                <a href="/downloads/Hazzat_v2_0.zip" rel="noopener noreferrer">
                     <FontAwesomeIcon icon={faDownload} className="text-dark" />  <LocalizedMessage of="downloadHazzatFont" />
                 </a>
             </div>
