@@ -18,6 +18,7 @@ export interface IHymnSearchResult {
 }
 
 export interface IHymnReference {
+    hymnId?: string;
     seasonId: string;
     seasonName: string;
     serviceId: string;

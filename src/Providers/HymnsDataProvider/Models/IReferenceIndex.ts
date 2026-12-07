@@ -25,6 +25,7 @@ export interface IHymnReference {
 }
 
 export interface IHymnUsage {
+    hymnId?: string;
     seasonId: string;
     serviceId: string;
     name: string;

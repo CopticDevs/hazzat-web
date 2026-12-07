@@ -1,11 +1,11 @@
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, PDFFont, PDFImage, PDFPage, rgb, RGB, StandardFonts, degrees } from "pdf-lib";
-import hazzatArabicFontUrl from "../fonts/HazzatA.ttf";
+import hazzatArabicFontUrl from "../fonts/HazzatArabic2-RC1.ttf";
 import hazzatVerticalFontUrl from "../fonts/HazzatV.ttf";
 import hazzatVerticalArabicFontUrl from "../fonts/HazzatVA.ttf";
 import copticFontUrl from "../fonts/cs_avva_shenouda.ttf";
 import copticFallbackFontUrl from "../fonts/cs_new_athanasius.ttf";
-import hazzatFontUrl from "../fonts/hazzat1_10a.ttf";
+import hazzatFontUrl from "../fonts/Hazzat2-RC1.ttf";
 import arabicFontUrl from "../fonts/NotoNaskhArabic-Regular.ttf";
 import trajanFontUrl from "../fonts/TrajanPro-Regular.ttf";
 import bookletLogoUrl from "../images/logo.svg";
@@ -68,6 +68,7 @@ export interface TextRun {
     text: string;
     fontKey: FontKey;
     isComment?: boolean;
+    combinedVertical?: true;
 }
 
 export interface SizedTextRun extends TextRun {
@@ -280,7 +281,7 @@ export function normalizeFontKey(className?: string, style?: string, inheritedFo
     return inheritedFontKey;
 }
 
-export function parseHazzatHtmlToLines(html: string, defaultFontKey: FontKey = "english"): TextRun[][] {
+export function parseHazzatHtmlToLines(html: string, defaultFontKey: FontKey = "english", combinedVertical = false): TextRun[][] {
     const parser = new DOMParser();
     const doc = parser.parseFromString(`<body>${html || ""}</body>`, "text/html");
     const lines: TextRun[][] = [[]];
@@ -302,6 +303,7 @@ export function parseHazzatHtmlToLines(html: string, defaultFontKey: FontKey = "
         }
 
         splitTextForFont(normalized, fontKey).forEach(run => {
+            if (combinedVertical && (run.fontKey === "hazzat" || run.fontKey === "hazzatArabic")) run.combinedVertical = true;
             const currentLine = lines[lines.length - 1];
             const previous = currentLine[currentLine.length - 1];
             if (previous && previous.fontKey === run.fontKey && !!previous.isComment === isComment) {
@@ -1000,7 +1002,7 @@ function measureOpeningContent(writer: BookletWriter, variation: BookletContentV
     const blocks = getLanguageHtmlBlocks(variation, kind);
     const first = blocks[0];
     if (!first) return 0;
-    return measureOpeningBody(writer, parseHazzatHtmlToLines(first.html, first.defaultFontKey));
+    return measureOpeningBody(writer, parseHazzatHtmlToLines(first.html, first.defaultFontKey, kind === "vertical"));
 }
 
 function measureOpeningBody(writer: BookletWriter, lines: TextRun[][]): number {
@@ -1059,7 +1061,7 @@ async function addFormatContent(writer: BookletWriter, format: IFormatInfo, form
         }
         const languageBlocks = getLanguageHtmlBlocks(variation, formatKind);
         languageBlocks.forEach((languageBlock, index) => {
-            const lines = parseHazzatHtmlToLines(languageBlock.html, languageBlock.defaultFontKey);
+            const lines = parseHazzatHtmlToLines(languageBlock.html, languageBlock.defaultFontKey, formatKind === "vertical");
             if (index > 0) writer.drawLanguageDivider(lines);
             writer.drawBodyLines(lines);
             writer.cursorY -= 8;
@@ -1419,7 +1421,8 @@ export function getDrawableRunText(line: TextRun[], runIndex: number, rtlLine = 
         return addArabicJoiningContext(line, runIndex);
     }
 
-    if (rtlLine && isArabicHazzatFontKey(run.fontKey)) {
+    // Combined vertical notes must reach the font shaper in logical order for tone substitution.
+    if (rtlLine && isArabicHazzatFontKey(run.fontKey) && !run.combinedVertical) {
         return reverseText(run.text);
     }
 
@@ -1551,11 +1554,12 @@ function splitLongRun(run: SizedTextRun, font: PDFFont, maxWidth: number): Sized
     const pieces: SizedTextRun[] = [];
     let buffer = "";
 
-    Array.from(run.text).forEach(char => {
-        const next = buffer + char;
+    const notes = run.combinedVertical ? run.text.match(/.(?:[+\-kو])?/gu) ?? [] : Array.from(run.text);
+    notes.forEach(note => {
+        const next = buffer + note;
         if (buffer && safeTextWidth(font, next, run.size) > maxWidth) {
             pieces.push({ ...run, text: buffer });
-            buffer = char;
+            buffer = note;
         } else {
             buffer = next;
         }
