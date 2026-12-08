@@ -24,9 +24,9 @@ function FontsPage() {
                     <h1 className="pageTitle"><LocalizedMessage of="hazzatFont" /></h1>
                     <div>
                         <strong><MyNavLink to="HazzatFont"><LocalizedMessage of="aboutHazzat" /></MyNavLink></strong><br />
-                        <LocalizedMessage of="hazzatFontDesc" /><br />
-                        <LocalizedMessage of="hazzatDownloadsUnavailable" />
+                        <LocalizedMessage of="hazzatFontDesc" />
                     </div>
+                    <p><LocalizedMessage of="hazzatDownloadsUnavailable" /></p>
 
                     <h2 className="pageTitle" style={{ paddingTop: "40px" }}><LocalizedMessage of="copticFonts" /></h2>
                     <div><LocalizedMessage of="copticZipTitle" /></div>
