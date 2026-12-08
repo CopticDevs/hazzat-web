@@ -1,8 +1,6 @@
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, PDFFont, PDFImage, PDFPage, rgb, RGB, StandardFonts, degrees } from "pdf-lib";
 import hazzatArabicFontUrl from "../fonts/Hazzat_Arabic.ttf";
-import hazzatVerticalFontUrl from "../fonts/HazzatV.ttf";
-import hazzatVerticalArabicFontUrl from "../fonts/HazzatVA.ttf";
 import copticFontUrl from "../fonts/cs_avva_shenouda.ttf";
 import copticFallbackFontUrl from "../fonts/cs_new_athanasius.ttf";
 import hazzatFontUrl from "../fonts/Hazzat.ttf";
@@ -60,9 +58,7 @@ export type FontKey =
     "coptic" |
     "copticFallback" |
     "hazzat" |
-    "hazzatVertical" |
-    "hazzatArabic" |
-    "hazzatVerticalArabic";
+    "hazzatArabic";
 
 export interface TextRun {
     text: string;
@@ -145,9 +141,7 @@ const defaultBookletFontSources: Omit<Record<FontKey, BookletFontSource>, "engli
     coptic: copticFontUrl,
     copticFallback: copticFallbackFontUrl,
     hazzat: hazzatFontUrl,
-    hazzatVertical: hazzatVerticalFontUrl,
     hazzatArabic: hazzatArabicFontUrl,
-    hazzatVerticalArabic: hazzatVerticalArabicFontUrl
 };
 const defaultBookletImageSources: BookletImageSources = {
     frontCoverBackground: bookletCoverPaperUrl,
@@ -270,9 +264,7 @@ export function normalizeFontKey(className?: string, style?: string, inheritedFo
     const styleLower = (style || "").toLowerCase();
     const inlineFontFamily = /font-family\s*:\s*['"]?hazzat\b/.test(styleLower);
 
-    if (classTokens.includes("hazzatvafont")) return "hazzatVerticalArabic";
     if (classTokens.includes("hazzatafont")) return "hazzatArabic";
-    if (classTokens.includes("hazzatvfont")) return "hazzatVertical";
     if (classTokens.includes("hazzatfont") || inlineFontFamily) return "hazzat";
     if (classTokens.includes("copticfont") || classTokens.includes("copticcomment")) return "coptic";
     if (classTokens.includes("arabicfont") || classTokens.includes("arabiccomment")) return "arabic";
@@ -381,7 +373,7 @@ function getFontKeyForCharacter(char: string, fontKey: FontKey): FontKey {
         return arabicTextFallbackCharacters.has(char) ? "english" : "arabic";
     }
 
-    if (isArabicCharacter(char) && fontKey !== "hazzatArabic" && fontKey !== "hazzatVerticalArabic") {
+    if (isArabicCharacter(char) && fontKey !== "hazzatArabic") {
         return "arabic";
     }
 
@@ -527,9 +519,7 @@ async function embedBookletFonts(doc: PDFDocument, fontSources: BookletFontSourc
         coptic,
         copticFallback,
         hazzat,
-        hazzatVertical,
         hazzatArabic,
-        hazzatVerticalArabic
     ] = await Promise.all([
         embedFont(doc, sources.title),
         doc.embedFont(StandardFonts.Helvetica),
@@ -537,9 +527,7 @@ async function embedBookletFonts(doc: PDFDocument, fontSources: BookletFontSourc
         embedFont(doc, sources.coptic),
         embedFont(doc, sources.copticFallback),
         embedFont(doc, sources.hazzat),
-        embedFont(doc, sources.hazzatVertical),
         embedFont(doc, sources.hazzatArabic),
-        embedFont(doc, sources.hazzatVerticalArabic)
     ]);
 
     return {
@@ -549,9 +537,7 @@ async function embedBookletFonts(doc: PDFDocument, fontSources: BookletFontSourc
         coptic,
         copticFallback,
         hazzat,
-        hazzatVertical,
         hazzatArabic,
-        hazzatVerticalArabic
     };
 }
 
@@ -1422,7 +1408,7 @@ export function getDrawableRunText(line: TextRun[], runIndex: number, rtlLine = 
     }
 
     // Combined vertical notes must reach the font shaper in logical order for tone substitution.
-    if (rtlLine && isArabicHazzatFontKey(run.fontKey) && !run.combinedVertical) {
+    if (rtlLine && run.fontKey === "hazzatArabic" && !run.combinedVertical) {
         return reverseText(run.text);
     }
 
@@ -1589,11 +1575,11 @@ function safeTextWidth(font: PDFFont, text: string, size: number): number {
 }
 
 function getRunFontSize(fontKey: FontKey): number {
-    if (fontKey === "arabic" || fontKey === "hazzatArabic" || fontKey === "hazzatVerticalArabic") {
+    if (fontKey === "arabic" || fontKey === "hazzatArabic") {
         return ARABIC_FONT_SIZE;
     }
 
-    if (fontKey === "hazzat" || fontKey === "hazzatVertical") {
+    if (fontKey === "hazzat") {
         return HAZZAT_FONT_SIZE;
     }
 
@@ -1603,7 +1589,6 @@ function getRunFontSize(fontKey: FontKey): number {
 function isRtlRun(run: TextRun): boolean {
     return run.fontKey === "arabic" ||
         run.fontKey === "hazzatArabic" ||
-        run.fontKey === "hazzatVerticalArabic" ||
         isArabicCharacter(run.text);
 }
 
@@ -1612,14 +1597,7 @@ function isArabicCharacter(text: string): boolean {
 }
 
 function isHazzatFontKey(fontKey: FontKey): boolean {
-    return fontKey === "hazzat" ||
-        fontKey === "hazzatVertical" ||
-        fontKey === "hazzatArabic" ||
-        fontKey === "hazzatVerticalArabic";
-}
-
-function isArabicHazzatFontKey(fontKey: FontKey): boolean {
-    return fontKey === "hazzatArabic" || fontKey === "hazzatVerticalArabic";
+    return fontKey === "hazzat" || fontKey === "hazzatArabic";
 }
 
 function wrapPlainText(text: string, font: PDFFont, size: number, maxWidth: number): string[] {

@@ -22,20 +22,8 @@ Embedded fonts
     font-style: normal;
 }
 @font-face {
-    font-family: 'Hazzat Vertical';
-    src: url('../fonts/HazzatV.ttf') format('truetype');
-    font-weight: normal;
-    font-style: normal;
-}
-@font-face {
     font-family: 'Hazzat Arabic';
     src: url('../fonts/Hazzat_Arabic.ttf') format('truetype');
-    font-weight: normal;
-    font-style: normal;
-}
-@font-face {
-    font-family: 'Hazzat Vertical Arabic';
-    src: url('../fonts/HazzatVA.ttf') format('truetype');
     font-weight: normal;
     font-style: normal;
 }
@@ -75,23 +63,10 @@ Hymn text Styles
     font-family: 'Hazzat';
     font-size: var(--english-font-size);
 }
-.HazzatVFont {
-    COLOR: var(--hazzat-font-color);
-    text-decoration: none;
-    font-family: "Hazzat Vertical";
-    font-size: var(--english-font-size);
-}
 .HazzatAFont {
     COLOR: var(--hazzat-font-color);
     text-decoration: none;
     font-family: 'Hazzat Arabic';
-    font-size: var(--arabic-font-size);
-    direction: rtl;
-}
-.HazzatVAFont {
-    COLOR: var(--hazzat-font-color);
-    text-decoration: none;
-    font-family: 'Hazzat Vertical Arabic';
     font-size: var(--arabic-font-size);
     direction: rtl;
 }

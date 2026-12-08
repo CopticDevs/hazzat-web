@@ -128,13 +128,13 @@ test.each(['broken json', JSON.stringify({size:999,contentFontColor:'invalid',ha
 });
 
 test('notation uses a keyboard reachable RTL scroll region and retains encoded musical HTML', () => {
-    const content = '<span class="HazzatVAFont">ى.ىىىىءزىىىءز+ىء</span><br><span class="ArabicFont">صلاة</span>';
+    const content = '<span class="HazzatAFont">ج.جججحزججحزح+</span><br><span class="ArabicFont">صلاة</span>';
     render(<NotationContent content={content} language="ar" style={{fontSize:'30px'}} />);
     const region = screen.getByRole('region', { name: strings.notationScroll });
     expect(region).toHaveAttribute('dir','rtl'); expect(region).toHaveAttribute('tabindex','0');
     expect(region.innerHTML).toBe(content);
-    expect(screen.getAllByText('ى.ىىىىءزىىىءز+ىء')).toHaveLength(1);
-    expect(screen.getByText('ى.ىىىىءزىىىءز+ىء')).toHaveClass('HazzatVAFont');
+    expect(screen.getAllByText('ج.جججحزججحزح+')).toHaveLength(1);
+    expect(screen.getByText('ج.جججحزججحزح+')).toHaveClass('HazzatAFont');
 });
 
 test('the retired contact form cannot falsely acknowledge an unsent message', () => {

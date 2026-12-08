@@ -50,9 +50,7 @@ function createFakeFonts(): EmbeddedFonts {
         coptic: fakeFont,
         copticFallback: fakeFont,
         hazzat: fakeFont,
-        hazzatVertical: fakeFont,
         hazzatArabic: fakeFont,
-        hazzatVerticalArabic: fakeFont
     } as unknown as EmbeddedFonts;
 }
 
@@ -68,9 +66,7 @@ function createFontSources(): BookletFontSources {
         coptic: readFont("cs_avva_shenouda.ttf"),
         copticFallback: readFont("cs_new_athanasius.ttf"),
         hazzat: readFont("Hazzat.ttf"),
-        hazzatVertical: readFont("HazzatV.ttf"),
         hazzatArabic: readFont("Hazzat_Arabic.ttf"),
-        hazzatVerticalArabic: readFont("HazzatVA.ttf")
     };
 }
 
@@ -148,7 +144,7 @@ function createService(): IServiceInfo {
                                 displayName: "Standard",
                                 content: {
                                     contentType: "VerticalHazzatContent" as ContentType,
-                                    copticVerticalHazzat: "<span class=\"CopticFont\">P[oic </span><span class=\"HazzatVFont\">x c </span>",
+                                    copticVerticalHazzat: "<span class=\"CopticFont\">P[oic </span><span class=\"HazzatFont\">o p </span>",
                                     englishVerticalHazzat: "<p class=\"EnglishFont\">Lord have mercy</p>",
                                     arabicVerticalHazzat: "<span class=\"ArabicFont\">يا رب ارحم</span>"
                                 }
@@ -333,7 +329,7 @@ describe("BookletPdfGenerator", () => {
         service.hymns![0].formats![1].variations![0].content = { contentType: ContentType.HazzatContent,
             englishHazzat: 'WordsInk <span class="HazzatFont">x</span>', copticHazzat: '', arabicHazzat: 'كلمات <span class="HazzatAFont">x</span>' };
         service.hymns![0].formats![2].variations![0].content = { contentType: ContentType.VerticalHazzatContent,
-            englishVerticalHazzat: 'VerticalWords <span class="HazzatVFont">x</span>', copticVerticalHazzat: '', arabicVerticalHazzat: 'كلمات <span class="HazzatVAFont">x</span>' };
+            englishVerticalHazzat: 'VerticalWords <span class="HazzatFont">o</span>', copticVerticalHazzat: '', arabicVerticalHazzat: 'كلمات <span class="HazzatAFont">ج</span>' };
         const draws = jest.spyOn(PDFPage.prototype, "drawText");
         try {
             const pdf = await generateSeasonBookletPdf({ season: createSeason(), services: [service], formatKinds: ["text", "regular", "vertical"], layoutKind,
@@ -635,9 +631,7 @@ describe("BookletPdfGenerator", () => {
     });
     it("maps Hazzat HTML font classes and inline Hazzat font styles", () => {
         expect(normalizeFontKey("HazzatFont")).toBe("hazzat");
-        expect(normalizeFontKey("hazzatvfont")).toBe("hazzatVertical");
         expect(normalizeFontKey("HazzatAFont")).toBe("hazzatArabic");
-        expect(normalizeFontKey("HazzatVAFont")).toBe("hazzatVerticalArabic");
         expect(normalizeFontKey("CopticFont")).toBe("coptic");
         expect(normalizeFontKey("ArabicFont")).toBe("arabic");
         expect(normalizeFontKey("MsoNormal")).toBe("english");
@@ -769,9 +763,8 @@ describe("BookletPdfGenerator", () => {
 
     it("passes combined vertical Arabic modifiers to the font in the typed order", () => {
         const [line] = parseHazzatHtmlToLines(
-            '<span class="HazzatAFont">د+ح-حو</span><span class="HazzatVAFont">ازن</span>', "arabic", true);
+            '<span class="HazzatAFont">د+ح-حو</span>', "arabic", true);
         expect(getDrawableRunText(line, 0)).toBe("د+ح-حو");
-        expect(getDrawableRunText(line, 1)).toBe("نزا");
         const wrapped = wrapRuns([{ ...line[0], size: 10 }], createFakeFonts(), 15);
         expect(wrapped.flat().map(run => run.text)).toEqual(["د+", "ح-", "حو"]);
     });

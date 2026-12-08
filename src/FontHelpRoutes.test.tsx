@@ -23,7 +23,7 @@ afterEach(() => {
 
 describe.each([
     ['/Help/UsingHazzatFont', 'usingTheHazzatFont', 'HazzatFont', 53],
-    ['/Help/UsingVerticalHazzatFont', 'usingTheVerticalHazzatFont', 'HazzatVFont', 28]
+    ['/Help/UsingVerticalHazzatFont', 'usingTheVerticalHazzatFont', 'HazzatFont', 31]
 ] as const)('%s', (path, title, fontClass, mappingCount) => {
     it.each([EnglishLanguageProperties, ArabicLanguageProperties])('preserves valid markup and examples in $localeName', languageProperties => {
         strings.setLanguage(languageProperties.localeName);
