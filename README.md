@@ -20,9 +20,9 @@ See [Azure release migration](docs/azure-release-migration.md) and the [manual d
 
 The website reads the active release from /v6/manifest.json. Services, shared variations, and search metadata are read from that release on the configured content origin. Hymn links use the service-local slug, and each format opens its first variation in the published order.
 
-The reader and booklet generator bundle Hazzat 2.0 from `src/fonts/Hazzat.ttf` and `src/fonts/Hazzat_Arabic.ttf`, alongside the legacy vertical fonts. The installable package at `public/downloads/Hazzat_v2_0.zip` is released separately. When releasing that package, include both font files at its root. Published score markup selects the font. Deploying the website does not rewrite older scores.
+The reader and booklet generator bundle Hazzat 2.0 from `src/fonts/Hazzat.ttf` and `src/fonts/Hazzat_Arabic.ttf` for horizontal and vertical notation. The installable package at `public/downloads/Hazzat_v2_0.zip` is released separately. When releasing that package, include both font files at its root. Published score markup selects the font. PPE uses the migrated v6 scores. The production release remains on its own branch.
 
-To rehearse against a different feed, set the content origin in .env.local as shown in .env.example. To build against frozen v5 for rollback, set REACT_APP_HAZZAT_CONTENT_VERSION=5 before building. The existing website build and release pipelines still produce and deploy the same artifact format.
+To rehearse against a different feed, set the content origin in .env.local as shown in .env.example. For a v5 rollback, use the last v5 deployment artifact, which includes the fonts required by its score encoding. The existing website build and release pipelines still produce and deploy the same artifact format.
 
 ## Build configuration
 

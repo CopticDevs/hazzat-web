@@ -141,7 +141,7 @@ it.each([
 
 it('preserves the small-letters illustration deep link', () => {
     open('/Help/SmallLetters');
-    expect(screen.getByRole('img')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: strings.hazzatEnglishKeyboard })).toBeInTheDocument();
     expect(screen.queryByText(strings.noContent)).not.toBeInTheDocument();
 });
 

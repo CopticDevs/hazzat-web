@@ -120,6 +120,8 @@ function UsingHazzatFont() {
                 </div>
                 <div className="clear" />
                 <p><LocalizedMessage of="aboutHelpContent" /></p>
+                <p><LocalizedMessage of="hazzatHorizontalHelpIntro" /></p>
+                <p><MyNavLink to="/Help/HazzatKeyboardMap"><LocalizedMessage of="hazzatKeybdMap" /></MyNavLink></p>
             </section>
 
             <section id="aboutHazzat" className="helpSection">

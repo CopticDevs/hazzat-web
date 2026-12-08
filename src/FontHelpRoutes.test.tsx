@@ -23,7 +23,7 @@ afterEach(() => {
 
 describe.each([
     ['/Help/UsingHazzatFont', 'usingTheHazzatFont', 'HazzatFont', 53],
-    ['/Help/UsingVerticalHazzatFont', 'usingTheVerticalHazzatFont', 'HazzatVFont', 28]
+    ['/Help/UsingVerticalHazzatFont', 'usingTheVerticalHazzatFont', 'HazzatFont', 31]
 ] as const)('%s', (path, title, fontClass, mappingCount) => {
     it.each([EnglishLanguageProperties, ArabicLanguageProperties])('preserves valid markup and examples in $localeName', languageProperties => {
         strings.setLanguage(languageProperties.localeName);
@@ -81,3 +81,20 @@ it.each([EnglishLanguageProperties, ArabicLanguageProperties])("offers the combi
     expect(screen.getByRole("link", { name: strings.downloadHazzatFont })).toHaveAttribute("href", "/downloads/Hazzat_v2_0.zip");
     expect(screen.getByText(strings.hazzatCombinedFontContents)).toHaveTextContent("Hazzat_Arabic.ttf");
 });
+
+
+it.each(["/Help/HazzatKeyboardMap", "/Help/SmallLetters", "/Help/CapitalLetters"])(
+    "offers both Hazzat 2.0 keyboard maps at %s",
+    path => {
+        strings.setLanguage("en");
+        render(
+            <LanguageContext.Provider value={{ languageProperties: EnglishLanguageProperties }}>
+                <MemoryRouter initialEntries={[path]}><App /></MemoryRouter>
+            </LanguageContext.Provider>
+        );
+        for (const name of [strings.hazzatEnglishKeyboard, strings.hazzatArabicKeyboard]) {
+            const picture = screen.getByRole("img", { name });
+            expect(screen.getByRole("link", { name })).toHaveAttribute("href", picture.getAttribute("src"));
+        }
+    }
+);

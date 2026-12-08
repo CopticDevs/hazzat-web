@@ -10,10 +10,30 @@ import "./HelpPage.css";
 import MainPaper, { Size } from "./MainPaper";
 import MyNavLink from "./MyNavLink";
 import UsingHazzatFont from "./UsingHazzatFont";
-import mapImg from "../images/map.jpg";
-import mapSmallImg from "../images/small.jpg";
-import mapCapsImg from "../images/caps.jpg";
+import englishMap from "../images/hazzat-keyboard-map.png";
+import arabicMap from "../images/hazzat-arabic-keyboard-map.png";
 import UsingVerticalHazzatFont from "./UsingVerticalHazzatFont";
+
+function HazzatKeyboardMaps() {
+    const layouts = [
+        { name: strings.hazzatEnglishKeyboard, image: englishMap },
+        { name: strings.hazzatArabicKeyboard, image: arabicMap },
+    ];
+    return (
+        <>
+            <h1 className="pageTitle"><LocalizedMessage of="hazzatKeybdMap" /></h1>
+            <p><LocalizedMessage of="hazzatMapUsage" /></p>
+            {layouts.map(layout => (
+                <figure key={layout.image}>
+                    <figcaption><strong>{layout.name}</strong></figcaption>
+                    <a href={layout.image}>
+                        <img src={layout.image} alt={layout.name} style={{ width: "100%", height: "auto" }} />
+                    </a>
+                </figure>
+            ))}
+        </>
+    );
+}
 
 function HelpPage() {
     const { languageProperties } = useContext(LanguageContext);
@@ -45,12 +65,6 @@ function HelpPage() {
                         </div>
                         <div><LocalizedMessage of="hazzatKeybdMap" /></div>
                         <div className={langClassName}>
-                            <strong><MyNavLink to="SmallLetters"><LocalizedMessage of="smallLetters" /></MyNavLink></strong>
-                        </div>
-                        <div className={langClassName}>
-                            <strong><MyNavLink to="CapitalLetters"><LocalizedMessage of="capitalLetters" /></MyNavLink></strong>
-                        </div>
-                        <div className={langClassName}>
                             <strong><MyNavLink to="HazzatKeyboardMap"><LocalizedMessage of="keyboardMap" /></MyNavLink></strong>
                         </div>
                     </>
@@ -59,9 +73,9 @@ function HelpPage() {
                 <Route path={`/InstallFontWin7`} element={<FontInstall7 />} />
                 <Route path={`/UsingHazzatFont`} element={<UsingHazzatFont />} />
                 <Route path={`/UsingVerticalHazzatFont`} element={<UsingVerticalHazzatFont />} />
-                <Route path={`/SmallLetters`} element={<img src={mapSmallImg} alt={strings.smallLetters} style={{ maxWidth: "90%" }} />} />
-                <Route path={`/CapitalLetters`} element={<img src={mapCapsImg} alt={strings.capitalLetters} style={{ maxWidth: "90%" }} />} />
-                <Route path={`/HazzatKeyboardMap`} element={<img src={mapImg} alt={strings.hazzatKeybdMap} style={{ maxWidth: "90%" }} />} />
+                <Route path={`/SmallLetters`} element={<HazzatKeyboardMaps />} />
+                <Route path={`/CapitalLetters`} element={<HazzatKeyboardMaps />} />
+                <Route path={`/HazzatKeyboardMap`} element={<HazzatKeyboardMaps />} />
                 <Route path="*" element={<InvalidAddressMessage />} />
             </Routes>
         </MainPaper >
