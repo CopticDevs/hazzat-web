@@ -1079,7 +1079,7 @@ export function layoutBookletTextTable(content: ITextContent, fonts: EmbeddedFon
                 wrapRuns(line.map(run => {
                     const isComment = paragraph.isComment || run.isComment;
                     return { ...run, ...(isComment ? { isComment: true } : {}), size: getRunFontSize(run.fontKey) * (isComment ? .9 : 1) };
-                }), fonts, columnWidth)));
+                }), fonts, columnWidth, language === ContentLanguage.Arabic)));
         });
         return { languages, columnWidth, columns };
     }).filter(row => row.columns.some(column => column.some(line => line.some(run => run.text.trim()))));
@@ -1485,42 +1485,45 @@ function reverseText(text: string): string {
     return Array.from(text).reverse().join("");
 }
 
-export function wrapRuns(runs: SizedTextRun[], fonts: EmbeddedFonts, maxWidth: number): SizedTextRun[][] {
+export function wrapRuns(runs: SizedTextRun[], fonts: EmbeddedFonts, maxWidth: number, rtl?: boolean): SizedTextRun[][] {
     const parts = runs.flatMap(splitRunByWhitespace);
     const lines: SizedTextRun[][] = [];
+    const widths = new Map<string, number>();
     let currentLine: SizedTextRun[] = [];
-    let currentWidth = 0;
 
-    parts.forEach(part => {
-        const font = fonts[part.fontKey];
-        const width = safeTextWidth(font, part.text, part.size);
-        const isWhitespace = part.text.trim() === "";
+    // Joining context and RTL notation order can change which glyphs the PDF font draws.
+    const measureLine = (line: SizedTextRun[]) => {
+        const rtlLine = rtl ?? line.some(isRtlRun);
+        return line.reduce((total, run, index) => {
+            const text = getDrawableRunText(line, index, rtlLine);
+            const key = `${run.fontKey}:${run.size}:${text}`;
+            let width = widths.get(key);
+            if (width === undefined) {
+                width = safeTextWidth(fonts[run.fontKey], text, run.size);
+                widths.set(key, width);
+            }
+            return total + width;
+        }, 0);
+    };
 
-        if (!isWhitespace && currentLine.length > 0 && currentWidth + width > maxWidth) {
+    for (const part of parts) {
+        if (part.text.trim() === "") {
+            if (currentLine.length > 0) currentLine.push(part);
+            continue;
+        }
+
+        if (currentLine.length > 0 && measureLine([...currentLine, part]) > maxWidth) {
             lines.push(trimLineEnd(currentLine));
             currentLine = [];
-            currentWidth = 0;
         }
 
-        if (!isWhitespace && width > maxWidth) {
-            splitLongRun(part, font, maxWidth).forEach(piece => {
-                if (currentLine.length > 0) {
-                    lines.push(trimLineEnd(currentLine));
-                    currentLine = [];
-                    currentWidth = 0;
-                }
-                lines.push([piece]);
-            });
-            return;
+        if (currentLine.length === 0 && measureLine([part]) > maxWidth) {
+            const pieces = splitLongRun(part, text => measureLine([{ ...part, text }]), maxWidth);
+            lines.push(...pieces.map(piece => [piece]));
+        } else {
+            currentLine.push(part);
         }
-
-        if (currentLine.length === 0 && isWhitespace) {
-            return;
-        }
-
-        currentLine.push(part);
-        currentWidth += width;
-    });
+    }
 
     if (currentLine.length > 0) {
         lines.push(trimLineEnd(currentLine));
@@ -1536,14 +1539,14 @@ function splitRunByWhitespace(run: SizedTextRun): SizedTextRun[] {
         .map(text => ({ ...run, text }));
 }
 
-function splitLongRun(run: SizedTextRun, font: PDFFont, maxWidth: number): SizedTextRun[] {
+function splitLongRun(run: SizedTextRun, measure: (text: string) => number, maxWidth: number): SizedTextRun[] {
     const pieces: SizedTextRun[] = [];
     let buffer = "";
 
     const notes = run.combinedVertical ? run.text.match(/.(?:[+\-kو])?/gu) ?? [] : Array.from(run.text);
     notes.forEach(note => {
         const next = buffer + note;
-        if (buffer && safeTextWidth(font, next, run.size) > maxWidth) {
+        if (buffer && measure(next) > maxWidth) {
             pieces.push({ ...run, text: buffer });
             buffer = note;
         } else {
