@@ -9,6 +9,7 @@ import LocalizedMessage from "../LocalizedMessage";
 import HazzatFont from "./HazzatFont";
 import MainPaper, { Size } from "./MainPaper";
 import MyNavLink from "./MyNavLink";
+import "./FontsPage.css";
 
 function FontsPage() {
 
@@ -21,20 +22,25 @@ function FontsPage() {
         <Routes>
             <Route path="/" element={
                 <MainPaper size={Size.Wide}>
-                    <h1 className="pageTitle"><LocalizedMessage of="hazzatFont" /></h1>
-                    <div>
-                        <strong><MyNavLink to="HazzatFont"><LocalizedMessage of="aboutHazzat" /></MyNavLink></strong><br />
-                        <LocalizedMessage of="hazzatFontDesc" />
-                    </div>
-                    <p><LocalizedMessage of="hazzatDownloadsUnavailable" /></p>
+                    <div className="font-downloads">
+                        <section>
+                            <h1 className="pageTitle"><LocalizedMessage of="hazzatFont" /></h1>
+                            <p><LocalizedMessage of="hazzatFontDesc" /></p>
+                            <p><MyNavLink className="font-details-link" to="HazzatFont"><LocalizedMessage of="aboutHazzat" /></MyNavLink></p>
+                            <p><LocalizedMessage of="hazzatDownloadsUnavailable" /></p>
+                        </section>
 
-                    <h2 className="pageTitle" style={{ paddingTop: "40px" }}><LocalizedMessage of="copticFonts" /></h2>
-                    <div><LocalizedMessage of="copticZipTitle" /></div>
-                    <div style={{ paddingTop: "20px" }} dangerouslySetInnerHTML={{ __html: strings.copticZipContents }}></div>
-                    <div style={{ textAlign: "center" }}>
-                        <a href="/downloads/copticfonts.zip" rel="noopener noreferrer">
-                            <FontAwesomeIcon icon={faDownload} className="text-dark" /> <LocalizedMessage of="downloadAllCopticFonts" />
-                        </a>
+                        <section>
+                            <h2 className="pageTitle"><LocalizedMessage of="copticFonts" /></h2>
+                            <p>
+                                <a className="font-download-link" href="/downloads/copticfonts.zip" download>
+                                    <FontAwesomeIcon icon={faDownload} aria-hidden="true" />
+                                    <LocalizedMessage of="downloadAllCopticFonts" />
+                                </a>
+                            </p>
+                            <p><LocalizedMessage of="copticZipTitle" /></p>
+                            <div dangerouslySetInnerHTML={{ __html: strings.copticZipContents }} />
+                        </section>
                     </div>
                 </MainPaper>
             } />
