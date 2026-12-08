@@ -87,11 +87,14 @@ describe.each([EnglishLanguageProperties, ArabicLanguageProperties])("Help in $l
         expect(index.getByRole("heading", { name: strings.verticalNotationHelp, level: 3 })).toBeInTheDocument();
         expect(index.getByRole("heading", { name: strings.insallingFonts, level: 2 })).toBeInTheDocument();
         expect(index.getByRole("heading", { name: strings.hazzatKeybdMap, level: 2 })).toBeInTheDocument();
-        expect(index.getByRole("link", { name: strings.hazzatEnglishHorizontalHelp })).toHaveAttribute("href", "/Help/UsingHazzatFont");
-        expect(index.getByRole("link", { name: strings.hazzatArabicHorizontalLink })).toHaveAttribute("href", "/Help/UsingArabicHorizontalHazzatFont");
-        expect(index.getByRole("link", { name: strings.hazzatVerticalHelpLink })).toHaveAttribute("href", "/Help/UsingVerticalHazzatFont");
+        const horizontal = within(index.getByRole("list", { name: strings.horizontalNotationHelp }));
+        const vertical = within(index.getByRole("list", { name: strings.verticalNotationHelp }));
+        expect(horizontal.getByRole("link", { name: strings.hazzatEnglishCopticHelpLink })).toHaveAttribute("href", "/Help/UsingHazzatFont");
+        expect(horizontal.getByRole("link", { name: strings.hazzatArabicHelpLink })).toHaveAttribute("href", "/Help/UsingArabicHorizontalHazzatFont");
+        expect(vertical.getByRole("link", { name: strings.hazzatEnglishCopticHelpLink })).toHaveAttribute("href", "/Help/UsingVerticalHazzatFont");
+        expect(vertical.getByRole("link", { name: strings.hazzatArabicHelpLink })).toHaveAttribute("href", "/Help/UsingArabicVerticalHazzatFont");
         expect(index.getByRole("link", { name: strings.hazzatMapsHelpLink })).toHaveAttribute("href", "/Help/HazzatKeyboardMap");
-        expect(index.getAllByRole("listitem")).toHaveLength(6);
+        expect(index.getAllByRole("listitem")).toHaveLength(7);
     });
 
     it("shows Arabic horizontal notation in the right-to-left direction", () => {
@@ -106,6 +109,27 @@ describe.each([EnglishLanguageProperties, ArabicLanguageProperties])("Help in $l
         expect(four[0]).toHaveTextContent("H");
         expect(four[1]).toHaveTextContent("ا");
         expect(screen.getByText("تسز", { selector: "#exampleHymn p[dir=rtl] .HazzatAFont" })).toBeInTheDocument();
+        const topics = within(screen.getByRole("navigation", { name: strings.topics }));
+        expect(topics.getByRole("link", { name: strings.regularExtend })).toHaveAttribute("href", "#regularExtend");
+        expect(screen.getByRole("heading", { name: strings.regularExtend })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: strings.markingChars })).toBeInTheDocument();
+    });
+
+    it("gives Arabic vertical notation its own guide and all twelve tone combinations", () => {
+        renderHelp("/Help/UsingArabicVerticalHazzatFont");
+        expect(screen.getByRole("heading", { name: strings.usingArabicVerticalHazzat, level: 1 })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: strings.hazzatWavyNotes })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: strings.exampleHymn })).toBeInTheDocument();
+        const table = within(screen.getByRole("table", { name: strings.lowerOrHigher }));
+        const notes = table.getAllByText(() => true, { selector: ".HazzatAFont" });
+        expect(notes.map(note => note.textContent)).toEqual(["د+", "د-", "ج+", "ج-", "ح+", "ح-", ">+", ">-", "<+", "<-", "؛+", "؛-"]);
+        notes.forEach(note => expect(note).toHaveAttribute("dir", "rtl"));
+    });
+
+    it("links to the Arabic vertical guide from the English and Coptic guide", () => {
+        renderHelp("/Help/UsingVerticalHazzatFont");
+        expect(screen.getByRole("link", { name: strings.usingArabicVerticalHazzat })).toHaveAttribute("href", "/Help/UsingArabicVerticalHazzatFont");
+        expect(screen.queryByRole("table", { name: strings.hazzatArabicKeyboard })).not.toBeInTheDocument();
     });
 });
 

@@ -14,6 +14,7 @@ import UsingArabicHorizontalHazzatFont from "./UsingArabicHorizontalHazzatFont";
 import englishMap from "../images/hazzat-keyboard-map.png";
 import arabicMap from "../images/hazzat-arabic-keyboard-map.png";
 import UsingVerticalHazzatFont from "./UsingVerticalHazzatFont";
+import UsingArabicVerticalHazzatFont from "./UsingArabicVerticalHazzatFont";
 
 function HazzatKeyboardMaps() {
     const layouts = [
@@ -51,14 +52,15 @@ function HelpPage() {
                         <h1 className="pageTitle"><LocalizedMessage of="hazzatFontHelp" /></h1>
                         <nav className="help-index" aria-label={strings.hazzatFontHelp}>
                             <h2><LocalizedMessage of="usingTheFonts" /></h2>
-                            <h3><LocalizedMessage of="horizontalNotationHelp" /></h3>
-                            <ul>
-                                <li><MyNavLink to="UsingHazzatFont"><LocalizedMessage of="hazzatEnglishHorizontalHelp" /></MyNavLink></li>
-                                <li><MyNavLink to="UsingArabicHorizontalHazzatFont"><LocalizedMessage of="hazzatArabicHorizontalLink" /></MyNavLink></li>
+                            <h3 id="horizontal-notation-help"><LocalizedMessage of="horizontalNotationHelp" /></h3>
+                            <ul aria-labelledby="horizontal-notation-help">
+                                <li><MyNavLink to="UsingHazzatFont"><LocalizedMessage of="hazzatEnglishCopticHelpLink" /></MyNavLink></li>
+                                <li><MyNavLink to="UsingArabicHorizontalHazzatFont"><LocalizedMessage of="hazzatArabicHelpLink" /></MyNavLink></li>
                             </ul>
-                            <h3><LocalizedMessage of="verticalNotationHelp" /></h3>
-                            <ul>
-                                <li><MyNavLink to="UsingVerticalHazzatFont"><LocalizedMessage of="hazzatVerticalHelpLink" /></MyNavLink></li>
+                            <h3 id="vertical-notation-help"><LocalizedMessage of="verticalNotationHelp" /></h3>
+                            <ul aria-labelledby="vertical-notation-help">
+                                <li><MyNavLink to="UsingVerticalHazzatFont"><LocalizedMessage of="hazzatEnglishCopticHelpLink" /></MyNavLink></li>
+                                <li><MyNavLink to="UsingArabicVerticalHazzatFont"><LocalizedMessage of="hazzatArabicHelpLink" /></MyNavLink></li>
                             </ul>
                             <h2><LocalizedMessage of="hazzatKeybdMap" /></h2>
                             <ul>
@@ -77,6 +79,7 @@ function HelpPage() {
                 <Route path={`/UsingHazzatFont`} element={<UsingHazzatFont />} />
                 <Route path="/UsingArabicHorizontalHazzatFont" element={<UsingArabicHorizontalHazzatFont />} />
                 <Route path={`/UsingVerticalHazzatFont`} element={<UsingVerticalHazzatFont />} />
+                <Route path="/UsingArabicVerticalHazzatFont" element={<UsingArabicVerticalHazzatFont />} />
                 <Route path={`/SmallLetters`} element={<HazzatKeyboardMaps />} />
                 <Route path={`/CapitalLetters`} element={<HazzatKeyboardMaps />} />
                 <Route path={`/HazzatKeyboardMap`} element={<HazzatKeyboardMaps />} />

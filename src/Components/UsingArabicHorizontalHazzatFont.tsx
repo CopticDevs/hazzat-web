@@ -1,21 +1,8 @@
-import { useContext, useEffect } from "react";
-import { LanguageContext } from "../LanguageContext";
-import LocalizedMessage from "../LocalizedMessage";
 import { strings } from "../l8n";
-import BreadCrumb from "./BreadCrumb";
-import MyNavLink from "./MyNavLink";
-
-type Mapping = [key: string, character: string, description: string, preview?: string];
+import ArabicHazzatGuide, { ArabicHymnExample, ArabicNotationExamples, arabicSharedMarks, arabicRepeatAndSectionMappings, type MappingGroup, type UsageTopic } from "./ArabicHazzatGuide";
 
 export default function UsingArabicHorizontalHazzatFont() {
-    const { languageProperties } = useContext(LanguageContext);
-    const title = strings.usingArabicHorizontalHazzat;
-
-    useEffect(() => {
-        document.title = title + " - hazzat.com";
-    }, [title, languageProperties.localeName]);
-
-    const groups: { title: string; rows: Mapping[] }[] = [
+    const groups: MappingGroup[] = [
         {
             title: strings.regularNotes,
             rows: [
@@ -84,84 +71,24 @@ export default function UsingArabicHorizontalHazzatFont() {
                 ["-", "-", strings.lowerTone, "م-ن"],
             ],
         },
-        {
-            title: strings.repeatMark,
-            rows: [
-                ["1", "1", strings.repeatOne],
-                ["2", "2", strings.repeatTwo],
-                ["3", "3", strings.repeatThree],
-                ["4", "4", strings.repeatFour],
-                ["5", "5", strings.repeatFive],
-                ["6", "6", strings.repeatSix],
-                ["7", "7", strings.repeatSeven],
-                ["8", "8", strings.repeatEight],
-                ["9", "9", strings.repeatNine],
-                ["0", "0", strings.zeroNote],
-            ],
-        },
-        {
-            title: strings.markingChars,
-            rows: [
-                ["Shift+1", "!", strings.markOne],
-                ["Shift+2", "@", strings.markTwo],
-                ["Shift+3", "#", strings.markThree],
-                ["Shift+4", "$", strings.markFour],
-                ["Shift+5", "%", strings.markFive],
-                ["Shift+6", "^", strings.markSix],
-                ["Shift+7", "&", strings.markSeven],
-            ],
-        },
+        ...arabicRepeatAndSectionMappings(),
     ];
 
-    return (
-        <article className="arabic-horizontal-help">
-            <h1 className="pageTitle">{title}</h1>
-            <BreadCrumb items={[{ title: strings.help, path: "/Help" }, { title }]} />
-            <p><LocalizedMessage of="hazzatArabicHorizontalSetup" /></p>
-            <p><MyNavLink to="/Help/HazzatKeyboardMap"><LocalizedMessage of="hazzatMapsHelpLink" /></MyNavLink></p>
+    const usage: UsageTopic[] = [
+        { id: "regularNotes", title: strings.regularNotes, content: <><p>{strings.hazzatArabicRegularUsage}</p><ArabicNotationExamples samples={["م", "ن", "ت"]} /></> },
+        { id: "shortNotes", title: strings.shortNotes, content: <><p>{strings.hazzatArabicShortUsage}</p><ArabicNotationExamples samples={["/", "،", "ـ"]} /></> },
+        { id: "highNotes", title: strings.highNotes, content: <><p>{strings.hazzatArabicHighUsage}</p><ArabicNotationExamples samples={["ص", "]"]} /></> },
+        { id: "regularExtend", title: strings.regularExtend, content: <><p>{strings.hazzatArabicExtendUsage}</p><ArabicNotationExamples samples={["ني", "تس"]} /></> },
+        { id: "vibratedNotes", title: strings.vibratedNotes, content: <><p>{strings.hazzatArabicVibratedUsage}</p><ArabicNotationExamples samples={["نر", "تؤ"]} /></> },
+        { id: "lowerOrHigher", title: strings.lowerOrHigher, content: <><p>{strings.hazzatArabicToneHorizontalUsage}</p><ArabicNotationExamples samples={["م+ن", "م-ن"]} /></> },
+        ...arabicSharedMarks({ abrupt: "نةا", breath: "نزم", phrase: "من" }),
+    ];
 
-            <section id="exampleHymn">
-                <h2><LocalizedMessage of="sample" /></h2>
-                <p><LocalizedMessage of="hazzatArabicHorizontalExample" /></p>
-                <p dir="rtl" lang="ar">
-                    <span className="ArabicFont">يا</span>{" "}
-                    <bdi dir="rtl" className="HazzatAFont notation-example">م</bdi>{" "}
-                    <span className="ArabicFont">رب</span>{" "}
-                    <bdi dir="rtl" className="HazzatAFont notation-example">تسز</bdi>{" "}
-                    <span className="ArabicFont">ارحم</span>{" "}
-                    <bdi dir="rtl" className="HazzatAFont notation-example">نر</bdi>
-                </p>
-            </section>
-
-            <section id="keymappings">
-                <h2><LocalizedMessage of="keyMappings" /></h2>
-                <p><LocalizedMessage of="extendDesc1" />{" "}<LocalizedMessage of="hazzatArabicHorizontalInPlace" /></p>
-                <div className="table-responsive">
-                    <table className="arabic-horizontal-mappings" aria-label={strings.keyMappings}>
-                        <thead>
-                            <tr>
-                                <th scope="col" className="border p-2"><LocalizedMessage of="hazzatPhysicalKey" /></th>
-                                <th scope="col" className="border p-2"><LocalizedMessage of="hazzatTypedCharacter" /></th>
-                                <th scope="col" className="border p-2"><LocalizedMessage of="symbol" /></th>
-                                <th scope="col" className="border p-2"><LocalizedMessage of="description" /></th>
-                            </tr>
-                        </thead>
-                        {groups.map(group => (
-                            <tbody key={group.title}>
-                                <tr><th scope="rowgroup" colSpan={4} className="border p-2">{group.title}</th></tr>
-                                {group.rows.map(([key, character, description, preview]) => (
-                                    <tr key={key}>
-                                        <td className="border p-2"><kbd dir="ltr">{key}</kbd></td>
-                                        <td className="border p-2"><bdi dir="ltr">{/^\p{M}$/u.test(character) ? `◌${character}` : character}</bdi></td>
-                                        <td className="border p-2" dir="rtl"><bdi dir="rtl" className="HazzatAFont notation-example">{preview ?? character}</bdi></td>
-                                        <td className="border p-2">{description}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        ))}
-                    </table>
-                </div>
-            </section>
-        </article>
-    );
+    return <ArabicHazzatGuide
+        title={strings.usingArabicHorizontalHazzat}
+        groups={groups}
+        usage={usage}
+        otherGuide={{ path: "/Help/UsingArabicVerticalHazzatFont", title: strings.usingArabicVerticalHazzat }}
+        example={<ArabicHymnExample segments={[["يا", "م"], ["رب", "تسز"], ["ارحم", "نر"]]} />}
+    />;
 }
