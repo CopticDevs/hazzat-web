@@ -39,6 +39,8 @@
 }
 
 .arabic-hazzat-help kbd {
+    color: var(--ink);
+    background-color: var(--rule);
     white-space: nowrap;
 }
 
