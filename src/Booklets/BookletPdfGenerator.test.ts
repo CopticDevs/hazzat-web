@@ -1,3 +1,4 @@
+import fontkit from "@pdf-lib/fontkit";
 import { PDFArray, PDFDocument, PDFName, PDFNumber, PDFPage, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import { loadCoverCenterVineArtwork } from "./BookletCenterVineRenderer";
 import { loadCoverCornerArtwork } from "./BookletCornerRenderer";
@@ -737,6 +738,34 @@ describe("BookletPdfGenerator", () => {
                 { text: "مريم", fontKey: "arabic", size: 10 }
             ]
         ]);
+    });
+
+    it("wraps by the drawn widths of joined Arabic lyrics and horizontal notes", async () => {
+        const doc = await PDFDocument.create();
+        doc.registerFontkit(fontkit);
+        const fonts = {
+            ...createFakeFonts(),
+            arabic: await doc.embedFont(new Uint8Array(readFont("NotoNaskhArabic-Regular.ttf")), { features: { mark: false } }),
+            hazzatArabic: await doc.embedFont(new Uint8Array(readFont("Hazzat_Arabic.ttf")))
+        };
+        const runs = [
+            { text: "السلام", fontKey: "arabic", size: 12 },
+            { text: "مم", fontKey: "hazzatArabic", size: 12 },
+            { text: "عليكم", fontKey: "arabic", size: 12 }
+        ] as const;
+        const line = [...runs];
+        const width = (index: number, text: string) => {
+            const run = line[index];
+            return fonts[run.fontKey].widthOfTextAtSize(text, run.size);
+        };
+        const maxWidth = 66.5;
+        expect(line.reduce((sum, run, i) => sum + width(i, run.text), 0)).toBeLessThanOrEqual(maxWidth);
+        expect(line.reduce((sum, _, i) => sum + width(i, getDrawableRunText(line, i)), 0)).toBeGreaterThan(maxWidth);
+
+        const wrapped = wrapRuns(line, fonts, maxWidth);
+
+        expect(wrapped).toEqual([line.slice(0, 2), line.slice(2)]);
+        expect(getDrawableRunText(wrapped[1], 0)).toBe("عليكم");
     });
 
     it("adds Arabic joining context across Arabic Hazzat spans", () => {

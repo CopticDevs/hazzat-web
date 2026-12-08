@@ -10,6 +10,7 @@ import "./HelpPage.css";
 import MainPaper, { Size } from "./MainPaper";
 import MyNavLink from "./MyNavLink";
 import UsingHazzatFont from "./UsingHazzatFont";
+import UsingArabicHorizontalHazzatFont from "./UsingArabicHorizontalHazzatFont";
 import englishMap from "../images/hazzat-keyboard-map.png";
 import arabicMap from "../images/hazzat-arabic-keyboard-map.png";
 import UsingVerticalHazzatFont from "./UsingVerticalHazzatFont";
@@ -37,7 +38,6 @@ function HazzatKeyboardMaps() {
 
 function HelpPage() {
     const { languageProperties } = useContext(LanguageContext);
-    const langClassName = languageProperties.isRtl ? "padRight" : "padLeft";
 
     useEffect(() => {
         document.title = strings.help + " - hazzat.com";
@@ -49,29 +49,33 @@ function HelpPage() {
                 <Route path="/" element={
                     <>
                         <h1 className="pageTitle"><LocalizedMessage of="hazzatFontHelp" /></h1>
-                        <div><LocalizedMessage of="insallingFonts" /></div>
-                        <div className={langClassName}>
-                            <strong><MyNavLink to="InstallFontWinXP"><LocalizedMessage of="instructionsForWinXP" /></MyNavLink></strong>
-                        </div>
-                        <div className={langClassName}>
-                            <strong><MyNavLink to="InstallFontWin7"><LocalizedMessage of="instructionsForWin7" /></MyNavLink></strong>
-                        </div>
-                        <div><LocalizedMessage of="usingTheFonts" /></div>
-                        <div className={langClassName}>
-                            <strong><MyNavLink to="UsingHazzatFont"><LocalizedMessage of="usingTheHazzatFont" /></MyNavLink></strong>
-                        </div>
-                        <div className={langClassName}>
-                            <strong><MyNavLink to="UsingVerticalHazzatFont"><LocalizedMessage of="usingTheVerticalHazzatFont" /></MyNavLink></strong>
-                        </div>
-                        <div><LocalizedMessage of="hazzatKeybdMap" /></div>
-                        <div className={langClassName}>
-                            <strong><MyNavLink to="HazzatKeyboardMap"><LocalizedMessage of="keyboardMap" /></MyNavLink></strong>
-                        </div>
+                        <nav className="help-index" aria-label={strings.hazzatFontHelp}>
+                            <h2><LocalizedMessage of="usingTheFonts" /></h2>
+                            <h3><LocalizedMessage of="horizontalNotationHelp" /></h3>
+                            <ul>
+                                <li><MyNavLink to="UsingHazzatFont"><LocalizedMessage of="hazzatEnglishHorizontalHelp" /></MyNavLink></li>
+                                <li><MyNavLink to="UsingArabicHorizontalHazzatFont"><LocalizedMessage of="hazzatArabicHorizontalLink" /></MyNavLink></li>
+                            </ul>
+                            <h3><LocalizedMessage of="verticalNotationHelp" /></h3>
+                            <ul>
+                                <li><MyNavLink to="UsingVerticalHazzatFont"><LocalizedMessage of="hazzatVerticalHelpLink" /></MyNavLink></li>
+                            </ul>
+                            <h2><LocalizedMessage of="hazzatKeybdMap" /></h2>
+                            <ul>
+                                <li><MyNavLink to="HazzatKeyboardMap"><LocalizedMessage of="hazzatMapsHelpLink" /></MyNavLink></li>
+                            </ul>
+                            <h2><LocalizedMessage of="insallingFonts" /></h2>
+                            <ul>
+                                <li><MyNavLink to="InstallFontWinXP"><LocalizedMessage of="instructionsForWinXP" /></MyNavLink></li>
+                                <li><MyNavLink to="InstallFontWin7"><LocalizedMessage of="instructionsForWin7" /></MyNavLink></li>
+                            </ul>
+                        </nav>
                     </>
                 } />
                 <Route path={`/InstallFontWinXP`} element={<FontInstallXP />} />
                 <Route path={`/InstallFontWin7`} element={<FontInstall7 />} />
                 <Route path={`/UsingHazzatFont`} element={<UsingHazzatFont />} />
+                <Route path="/UsingArabicHorizontalHazzatFont" element={<UsingArabicHorizontalHazzatFont />} />
                 <Route path={`/UsingVerticalHazzatFont`} element={<UsingVerticalHazzatFont />} />
                 <Route path={`/SmallLetters`} element={<HazzatKeyboardMaps />} />
                 <Route path={`/CapitalLetters`} element={<HazzatKeyboardMaps />} />

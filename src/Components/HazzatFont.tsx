@@ -1,6 +1,4 @@
 import { LanguageContext } from "../LanguageContext";
-import { faDownload } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useContext, useEffect } from "react";
 import hazzatImg from "../images/hazzat.jpg";
 import { strings } from "../l8n";
@@ -11,12 +9,12 @@ function HazzatFont() {
 
     const { languageProperties } = useContext(LanguageContext);
     useEffect(() => {
-        document.title = strings.hazzatFontVer + " - hazzat.com";
+        document.title = strings.hazzatFont + " - hazzat.com";
     }, [languageProperties.localeName]);
 
     return (
         <MainPaper size={Size.Wide}>
-            <h1 className="pageTitle"><LocalizedMessage of="hazzatFontVer" /></h1>
+            <h1 className="pageTitle"><LocalizedMessage of="hazzatFont" /></h1>
             <p style={{ paddingTop: "33px" }} dangerouslySetInnerHTML={{ __html: strings.hazzatFontReason } } />
             <blockquote>
                 <ul className="BaseFont">
@@ -30,12 +28,7 @@ function HazzatFont() {
                     <LocalizedMessage of="enlargePic" />
                 </a>
             </p>
-            <div style={{ textAlign: "center", paddingTop: "33px" }}>
-                <p><LocalizedMessage of="hazzatCombinedFontContents" /></p>
-                <a href="/downloads/Hazzat_v2_0.zip" rel="noopener noreferrer">
-                    <FontAwesomeIcon icon={faDownload} className="text-dark" />  <LocalizedMessage of="downloadHazzatFont" />
-                </a>
-            </div>
+            <p><LocalizedMessage of="hazzatDownloadsUnavailable" /></p>
         </MainPaper>
     );
 }
