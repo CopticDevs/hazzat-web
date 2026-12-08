@@ -1,11 +1,9 @@
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, PDFFont, PDFImage, PDFPage, rgb, RGB, StandardFonts, degrees } from "pdf-lib";
-import hazzatArabicFontUrl from "../fonts/HazzatA.ttf";
-import hazzatVerticalFontUrl from "../fonts/HazzatV.ttf";
-import hazzatVerticalArabicFontUrl from "../fonts/HazzatVA.ttf";
+import hazzatArabicFontUrl from "../fonts/Hazzat_Arabic.ttf";
 import copticFontUrl from "../fonts/cs_avva_shenouda.ttf";
 import copticFallbackFontUrl from "../fonts/cs_new_athanasius.ttf";
-import hazzatFontUrl from "../fonts/hazzat1_10a.ttf";
+import hazzatFontUrl from "../fonts/Hazzat.ttf";
 import arabicFontUrl from "../fonts/NotoNaskhArabic-Regular.ttf";
 import trajanFontUrl from "../fonts/TrajanPro-Regular.ttf";
 import bookletLogoUrl from "../images/logo.svg";
@@ -60,14 +58,13 @@ export type FontKey =
     "coptic" |
     "copticFallback" |
     "hazzat" |
-    "hazzatVertical" |
-    "hazzatArabic" |
-    "hazzatVerticalArabic";
+    "hazzatArabic";
 
 export interface TextRun {
     text: string;
     fontKey: FontKey;
     isComment?: boolean;
+    combinedVertical?: true;
 }
 
 export interface SizedTextRun extends TextRun {
@@ -144,9 +141,7 @@ const defaultBookletFontSources: Omit<Record<FontKey, BookletFontSource>, "engli
     coptic: copticFontUrl,
     copticFallback: copticFallbackFontUrl,
     hazzat: hazzatFontUrl,
-    hazzatVertical: hazzatVerticalFontUrl,
     hazzatArabic: hazzatArabicFontUrl,
-    hazzatVerticalArabic: hazzatVerticalArabicFontUrl
 };
 const defaultBookletImageSources: BookletImageSources = {
     frontCoverBackground: bookletCoverPaperUrl,
@@ -269,9 +264,7 @@ export function normalizeFontKey(className?: string, style?: string, inheritedFo
     const styleLower = (style || "").toLowerCase();
     const inlineFontFamily = /font-family\s*:\s*['"]?hazzat\b/.test(styleLower);
 
-    if (classTokens.includes("hazzatvafont")) return "hazzatVerticalArabic";
     if (classTokens.includes("hazzatafont")) return "hazzatArabic";
-    if (classTokens.includes("hazzatvfont")) return "hazzatVertical";
     if (classTokens.includes("hazzatfont") || inlineFontFamily) return "hazzat";
     if (classTokens.includes("copticfont") || classTokens.includes("copticcomment")) return "coptic";
     if (classTokens.includes("arabicfont") || classTokens.includes("arabiccomment")) return "arabic";
@@ -280,7 +273,7 @@ export function normalizeFontKey(className?: string, style?: string, inheritedFo
     return inheritedFontKey;
 }
 
-export function parseHazzatHtmlToLines(html: string, defaultFontKey: FontKey = "english"): TextRun[][] {
+export function parseHazzatHtmlToLines(html: string, defaultFontKey: FontKey = "english", combinedVertical = false): TextRun[][] {
     const parser = new DOMParser();
     const doc = parser.parseFromString(`<body>${html || ""}</body>`, "text/html");
     const lines: TextRun[][] = [[]];
@@ -302,6 +295,7 @@ export function parseHazzatHtmlToLines(html: string, defaultFontKey: FontKey = "
         }
 
         splitTextForFont(normalized, fontKey).forEach(run => {
+            if (combinedVertical && (run.fontKey === "hazzat" || run.fontKey === "hazzatArabic")) run.combinedVertical = true;
             const currentLine = lines[lines.length - 1];
             const previous = currentLine[currentLine.length - 1];
             if (previous && previous.fontKey === run.fontKey && !!previous.isComment === isComment) {
@@ -379,7 +373,7 @@ function getFontKeyForCharacter(char: string, fontKey: FontKey): FontKey {
         return arabicTextFallbackCharacters.has(char) ? "english" : "arabic";
     }
 
-    if (isArabicCharacter(char) && fontKey !== "hazzatArabic" && fontKey !== "hazzatVerticalArabic") {
+    if (isArabicCharacter(char) && fontKey !== "hazzatArabic") {
         return "arabic";
     }
 
@@ -525,9 +519,7 @@ async function embedBookletFonts(doc: PDFDocument, fontSources: BookletFontSourc
         coptic,
         copticFallback,
         hazzat,
-        hazzatVertical,
         hazzatArabic,
-        hazzatVerticalArabic
     ] = await Promise.all([
         embedFont(doc, sources.title),
         doc.embedFont(StandardFonts.Helvetica),
@@ -535,9 +527,7 @@ async function embedBookletFonts(doc: PDFDocument, fontSources: BookletFontSourc
         embedFont(doc, sources.coptic),
         embedFont(doc, sources.copticFallback),
         embedFont(doc, sources.hazzat),
-        embedFont(doc, sources.hazzatVertical),
         embedFont(doc, sources.hazzatArabic),
-        embedFont(doc, sources.hazzatVerticalArabic)
     ]);
 
     return {
@@ -547,9 +537,7 @@ async function embedBookletFonts(doc: PDFDocument, fontSources: BookletFontSourc
         coptic,
         copticFallback,
         hazzat,
-        hazzatVertical,
         hazzatArabic,
-        hazzatVerticalArabic
     };
 }
 
@@ -1000,7 +988,7 @@ function measureOpeningContent(writer: BookletWriter, variation: BookletContentV
     const blocks = getLanguageHtmlBlocks(variation, kind);
     const first = blocks[0];
     if (!first) return 0;
-    return measureOpeningBody(writer, parseHazzatHtmlToLines(first.html, first.defaultFontKey));
+    return measureOpeningBody(writer, parseHazzatHtmlToLines(first.html, first.defaultFontKey, kind === "vertical"));
 }
 
 function measureOpeningBody(writer: BookletWriter, lines: TextRun[][]): number {
@@ -1059,7 +1047,7 @@ async function addFormatContent(writer: BookletWriter, format: IFormatInfo, form
         }
         const languageBlocks = getLanguageHtmlBlocks(variation, formatKind);
         languageBlocks.forEach((languageBlock, index) => {
-            const lines = parseHazzatHtmlToLines(languageBlock.html, languageBlock.defaultFontKey);
+            const lines = parseHazzatHtmlToLines(languageBlock.html, languageBlock.defaultFontKey, formatKind === "vertical");
             if (index > 0) writer.drawLanguageDivider(lines);
             writer.drawBodyLines(lines);
             writer.cursorY -= 8;
@@ -1091,7 +1079,7 @@ export function layoutBookletTextTable(content: ITextContent, fonts: EmbeddedFon
                 wrapRuns(line.map(run => {
                     const isComment = paragraph.isComment || run.isComment;
                     return { ...run, ...(isComment ? { isComment: true } : {}), size: getRunFontSize(run.fontKey) * (isComment ? .9 : 1) };
-                }), fonts, columnWidth)));
+                }), fonts, columnWidth, language === ContentLanguage.Arabic)));
         });
         return { languages, columnWidth, columns };
     }).filter(row => row.columns.some(column => column.some(line => line.some(run => run.text.trim()))));
@@ -1419,7 +1407,8 @@ export function getDrawableRunText(line: TextRun[], runIndex: number, rtlLine = 
         return addArabicJoiningContext(line, runIndex);
     }
 
-    if (rtlLine && isArabicHazzatFontKey(run.fontKey)) {
+    // Combined vertical notes must reach the font shaper in logical order for tone substitution.
+    if (rtlLine && run.fontKey === "hazzatArabic" && !run.combinedVertical) {
         return reverseText(run.text);
     }
 
@@ -1496,42 +1485,45 @@ function reverseText(text: string): string {
     return Array.from(text).reverse().join("");
 }
 
-export function wrapRuns(runs: SizedTextRun[], fonts: EmbeddedFonts, maxWidth: number): SizedTextRun[][] {
+export function wrapRuns(runs: SizedTextRun[], fonts: EmbeddedFonts, maxWidth: number, rtl?: boolean): SizedTextRun[][] {
     const parts = runs.flatMap(splitRunByWhitespace);
     const lines: SizedTextRun[][] = [];
+    const widths = new Map<string, number>();
     let currentLine: SizedTextRun[] = [];
-    let currentWidth = 0;
 
-    parts.forEach(part => {
-        const font = fonts[part.fontKey];
-        const width = safeTextWidth(font, part.text, part.size);
-        const isWhitespace = part.text.trim() === "";
+    // Joining context and RTL notation order can change which glyphs the PDF font draws.
+    const measureLine = (line: SizedTextRun[]) => {
+        const rtlLine = rtl ?? line.some(isRtlRun);
+        return line.reduce((total, run, index) => {
+            const text = getDrawableRunText(line, index, rtlLine);
+            const key = `${run.fontKey}:${run.size}:${text}`;
+            let width = widths.get(key);
+            if (width === undefined) {
+                width = safeTextWidth(fonts[run.fontKey], text, run.size);
+                widths.set(key, width);
+            }
+            return total + width;
+        }, 0);
+    };
 
-        if (!isWhitespace && currentLine.length > 0 && currentWidth + width > maxWidth) {
+    for (const part of parts) {
+        if (part.text.trim() === "") {
+            if (currentLine.length > 0) currentLine.push(part);
+            continue;
+        }
+
+        if (currentLine.length > 0 && measureLine([...currentLine, part]) > maxWidth) {
             lines.push(trimLineEnd(currentLine));
             currentLine = [];
-            currentWidth = 0;
         }
 
-        if (!isWhitespace && width > maxWidth) {
-            splitLongRun(part, font, maxWidth).forEach(piece => {
-                if (currentLine.length > 0) {
-                    lines.push(trimLineEnd(currentLine));
-                    currentLine = [];
-                    currentWidth = 0;
-                }
-                lines.push([piece]);
-            });
-            return;
+        if (currentLine.length === 0 && measureLine([part]) > maxWidth) {
+            const pieces = splitLongRun(part, text => measureLine([{ ...part, text }]), maxWidth);
+            lines.push(...pieces.map(piece => [piece]));
+        } else {
+            currentLine.push(part);
         }
-
-        if (currentLine.length === 0 && isWhitespace) {
-            return;
-        }
-
-        currentLine.push(part);
-        currentWidth += width;
-    });
+    }
 
     if (currentLine.length > 0) {
         lines.push(trimLineEnd(currentLine));
@@ -1547,15 +1539,16 @@ function splitRunByWhitespace(run: SizedTextRun): SizedTextRun[] {
         .map(text => ({ ...run, text }));
 }
 
-function splitLongRun(run: SizedTextRun, font: PDFFont, maxWidth: number): SizedTextRun[] {
+function splitLongRun(run: SizedTextRun, measure: (text: string) => number, maxWidth: number): SizedTextRun[] {
     const pieces: SizedTextRun[] = [];
     let buffer = "";
 
-    Array.from(run.text).forEach(char => {
-        const next = buffer + char;
-        if (buffer && safeTextWidth(font, next, run.size) > maxWidth) {
+    const notes = run.combinedVertical ? run.text.match(/.(?:[+\-kو])?/gu) ?? [] : Array.from(run.text);
+    notes.forEach(note => {
+        const next = buffer + note;
+        if (buffer && measure(next) > maxWidth) {
             pieces.push({ ...run, text: buffer });
-            buffer = char;
+            buffer = note;
         } else {
             buffer = next;
         }
@@ -1585,11 +1578,11 @@ function safeTextWidth(font: PDFFont, text: string, size: number): number {
 }
 
 function getRunFontSize(fontKey: FontKey): number {
-    if (fontKey === "arabic" || fontKey === "hazzatArabic" || fontKey === "hazzatVerticalArabic") {
+    if (fontKey === "arabic" || fontKey === "hazzatArabic") {
         return ARABIC_FONT_SIZE;
     }
 
-    if (fontKey === "hazzat" || fontKey === "hazzatVertical") {
+    if (fontKey === "hazzat") {
         return HAZZAT_FONT_SIZE;
     }
 
@@ -1599,7 +1592,6 @@ function getRunFontSize(fontKey: FontKey): number {
 function isRtlRun(run: TextRun): boolean {
     return run.fontKey === "arabic" ||
         run.fontKey === "hazzatArabic" ||
-        run.fontKey === "hazzatVerticalArabic" ||
         isArabicCharacter(run.text);
 }
 
@@ -1608,14 +1600,7 @@ function isArabicCharacter(text: string): boolean {
 }
 
 function isHazzatFontKey(fontKey: FontKey): boolean {
-    return fontKey === "hazzat" ||
-        fontKey === "hazzatVertical" ||
-        fontKey === "hazzatArabic" ||
-        fontKey === "hazzatVerticalArabic";
-}
-
-function isArabicHazzatFontKey(fontKey: FontKey): boolean {
-    return fontKey === "hazzatArabic" || fontKey === "hazzatVerticalArabic";
+    return fontKey === "hazzat" || fontKey === "hazzatArabic";
 }
 
 function wrapPlainText(text: string, font: PDFFont, size: number, maxWidth: number): string[] {

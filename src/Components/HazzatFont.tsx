@@ -1,8 +1,8 @@
 import { LanguageContext } from "../LanguageContext";
-import { faDownload } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useContext, useEffect } from "react";
-import hazzatImg from "../images/hazzat.jpg";
+import hazzatWordLight from "../images/hazzat-word-light.webp";
+import hazzatWordDark from "../images/hazzat-word-dark.webp";
+import { useTheme } from "../Contexts/ThemeContext";
 import { strings } from "../l8n";
 import LocalizedMessage from "../LocalizedMessage";
 import MainPaper, { Size } from "./MainPaper";
@@ -10,13 +10,15 @@ import MainPaper, { Size } from "./MainPaper";
 function HazzatFont() {
 
     const { languageProperties } = useContext(LanguageContext);
+    const { theme } = useTheme();
+    const hazzatImg = theme === "dark" ? hazzatWordDark : hazzatWordLight;
     useEffect(() => {
-        document.title = strings.hazzatFontVer + " - hazzat.com";
+        document.title = strings.hazzatFont + " - hazzat.com";
     }, [languageProperties.localeName]);
 
     return (
         <MainPaper size={Size.Wide}>
-            <h1 className="pageTitle"><LocalizedMessage of="hazzatFontVer" /></h1>
+            <h1 className="pageTitle"><LocalizedMessage of="hazzatFont" /></h1>
             <p style={{ paddingTop: "33px" }} dangerouslySetInnerHTML={{ __html: strings.hazzatFontReason } } />
             <blockquote>
                 <ul className="BaseFont">
@@ -24,17 +26,13 @@ function HazzatFont() {
                 </ul>
             </blockquote>
             <p dangerouslySetInnerHTML={{ __html: strings.hazzatDescSummary }}></p>
-            <p style={{ textAlign: "center", paddingTop: "33px" }}>
+            <figure className="hazzat-word-preview">
                 <a href={hazzatImg} rel="noopener noreferrer" target="_blank">
-                    <img src={hazzatImg} alt={strings.hazzatFont} width="300px" height="217px" /><br />
-                    <LocalizedMessage of="enlargePic" />
+                    <img src={hazzatImg} alt={strings.hazzatWordExampleAlt} width={1424} height={748} />
+                    <span><LocalizedMessage of="enlargePic" /></span>
                 </a>
-            </p>
-            <div style={{ textAlign: "center", paddingTop: "33px" }}>
-                <a href="/downloads/Hazzat_v1_10a.zip" rel="noopener noreferrer">
-                    <FontAwesomeIcon icon={faDownload} className="text-dark" />  <LocalizedMessage of="downloadHazzatFont" />
-                </a>
-            </div>
+            </figure>
+            <p><LocalizedMessage of="hazzatDownloadsUnavailable" /></p>
         </MainPaper>
     );
 }

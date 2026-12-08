@@ -208,10 +208,10 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({ dataProvider }) => {
                                                     {result.hymn!.references.map((ref, idx) => (
                                                         <li key={idx}>
                                                             <MyNavLink
-                                                                to={`/Seasons/${ref.seasonId}/services/${ref.serviceId}/hymns/${result.hymn!.id}`}
+                                                                to={`/Seasons/${ref.seasonId}/services/${ref.serviceId}/hymns/${ref.hymnId ?? result.hymn!.id}`}
                                                                 onClick={() => trackAnalyticsEvent('search_result_select', {
                                                                     event_category: 'Engagement', result_type: 'hymn', season_id: ref.seasonId,
-                                                                    service_id: ref.serviceId, hymn_id: result.hymn!.id
+                                                                    service_id: ref.serviceId, hymn_id: ref.hymnId ?? result.hymn!.id
                                                                 })}
                                                             >
                                                                 <SearchHighlight text={`${ref.seasonName} → ${ref.serviceName}${ref.hymnName ? ` → ${ref.hymnName}` : ""}`} query={query} />

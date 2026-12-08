@@ -47,6 +47,10 @@ body {
     outline: 3px solid #245b8c;
     outline-offset: 3px;
 }
+/* Navigation and the skip link focus this landmark for keyboard and screen-reader users. */
+#main-content:focus {
+    outline: none;
+}
 .skip-link {
     position: absolute;
     inset-block-start: 8px;

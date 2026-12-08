@@ -19,7 +19,7 @@ const output = process.env.HAZZAT_CONTENT_AUDIT_OUTPUT!;
 const read = (key: string) => JSON.parse(fs.readFileSync(path.join(root, key), "utf8"));
 const compact = (value: string) => value.replace(/\s+/g, "");
 const font = { widthOfTextAtSize: (text: string, size: number) => text.length * size * .5 };
-const fonts = Object.fromEntries(["title", "english", "arabic", "coptic", "copticFallback", "hazzat", "hazzatVertical", "hazzatArabic", "hazzatVerticalArabic"].map(key => [key, font])) as unknown as EmbeddedFonts;
+const fonts = Object.fromEntries(["title", "english", "arabic", "coptic", "copticFallback", "hazzat", "hazzatArabic"].map(key => [key, font])) as unknown as EmbeddedFonts;
 const kinds = { Text: "text", Hazzat: "regular", VerticalHazzat: "vertical", MusicalNotes: "musical" } as const;
 const canonical = (value: any): string => Array.isArray(value) ? `[${value.map(canonical).join(",")}]` :
     value && typeof value === "object" ? `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}` : JSON.stringify(value);
