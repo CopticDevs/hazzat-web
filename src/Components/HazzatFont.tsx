@@ -1,6 +1,8 @@
 import { LanguageContext } from "../LanguageContext";
 import { useContext, useEffect } from "react";
-import hazzatImg from "../images/hazzat-word.png";
+import hazzatWordLight from "../images/hazzat-word-light.webp";
+import hazzatWordDark from "../images/hazzat-word-dark.webp";
+import { useTheme } from "../Contexts/ThemeContext";
 import { strings } from "../l8n";
 import LocalizedMessage from "../LocalizedMessage";
 import MainPaper, { Size } from "./MainPaper";
@@ -8,6 +10,8 @@ import MainPaper, { Size } from "./MainPaper";
 function HazzatFont() {
 
     const { languageProperties } = useContext(LanguageContext);
+    const { theme } = useTheme();
+    const hazzatImg = theme === "dark" ? hazzatWordDark : hazzatWordLight;
     useEffect(() => {
         document.title = strings.hazzatFont + " - hazzat.com";
     }, [languageProperties.localeName]);
