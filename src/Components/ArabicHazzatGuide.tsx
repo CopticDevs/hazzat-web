@@ -13,7 +13,7 @@ export function ArabicNotation({ children }: { children: string }) {
 }
 
 export function ArabicNotationExamples({ samples }: { samples: string[] }) {
-    return <div className="notation-examples">
+    return <div className="notation-examples" dir="rtl">
         {samples.map(sample => <ArabicNotation key={sample}>{sample}</ArabicNotation>)}
     </div>;
 }
@@ -31,7 +31,7 @@ export function ArabicHymnExample({ segments }: { segments: [string, string][] }
 export function arabicSharedMarks({ abrupt, breath, phrase }: { abrupt: string; breath: string; phrase: string }): UsageTopic[] {
     return [
         { id: "abrupt", title: strings.abrupt, content: <><p>{strings.hazzatArabicAbruptUsage}</p><ArabicNotationExamples samples={[abrupt]} /></> },
-        { id: "fastChant", title: strings.fastChant, content: <p>{strings.hazzatArabicFastUsage}</p> },
+        { id: "fastChant", title: strings.fastChant, content: <><p>{strings.hazzatArabicFastUsage}</p><ArabicNotationExamples samples={["مض", "مَ"]} /></> },
         { id: "breathMark", title: strings.breathMark, content: <><p>{strings.hazzatArabicBreathUsage}</p><ArabicNotationExamples samples={[breath]} /></> },
         { id: "repeatMark", title: strings.repeatMark, content: <><p>{strings.hazzatArabicRepeatUsage}</p><ArabicNotationExamples samples={[`(${phrase})3`]} /></> },
         { id: "markingChars", title: strings.markingChars, content: <><p>{strings.hazzatArabicSectionUsage}</p><ArabicNotationExamples samples={[`(${phrase})#`, "(...)#"]} /></> },
