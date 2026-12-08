@@ -22,7 +22,11 @@ function FontsPage() {
             <Route path="/" element={
                 <MainPaper size={Size.Wide}>
                     <h1 className="pageTitle"><LocalizedMessage of="hazzatFont" /></h1>
-                    <div><strong><MyNavLink to="HazzatFont"><LocalizedMessage of="hazzatFontVer" /></MyNavLink></strong><br /> <LocalizedMessage of="hazzatFontDesc" /></div>
+                    <div>
+                        <strong><MyNavLink to="HazzatFont"><LocalizedMessage of="aboutHazzat" /></MyNavLink></strong><br />
+                        <LocalizedMessage of="hazzatFontDesc" /><br />
+                        <LocalizedMessage of="hazzatDownloadsUnavailable" />
+                    </div>
 
                     <h2 className="pageTitle" style={{ paddingTop: "40px" }}><LocalizedMessage of="copticFonts" /></h2>
                     <div><LocalizedMessage of="copticZipTitle" /></div>

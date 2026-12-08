@@ -70,18 +70,21 @@ describe.each([
     });
 });
 
-it.each([EnglishLanguageProperties, ArabicLanguageProperties])("offers the combined 2.0 download in $localeName", languageProperties => {
-    strings.setLanguage(languageProperties.localeName);
-    render(
-        <LanguageContext.Provider value={{ languageProperties }}>
-            <MemoryRouter initialEntries={["/Fonts/HazzatFont?lang=" + languageProperties.localeName]}><App /></MemoryRouter>
-        </LanguageContext.Provider>
-    );
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("v2.0");
-    expect(screen.getByRole("link", { name: strings.downloadHazzatFont })).toHaveAttribute("href", "/downloads/Hazzat_v2_0.zip");
-    expect(screen.getByText(strings.hazzatCombinedFontContents)).toHaveTextContent("Hazzat_Arabic.ttf");
+describe.each([EnglishLanguageProperties, ArabicLanguageProperties])("font downloads in $localeName", languageProperties => {
+    it.each([["/Fonts", true], ["/Fonts/HazzatFont", false]])("pauses Hazzat downloads at %s", (route, offersCoptic) => {
+        strings.setLanguage(languageProperties.localeName);
+        render(
+            <LanguageContext.Provider value={{ languageProperties }}>
+                <MemoryRouter initialEntries={[route]}><App /></MemoryRouter>
+            </LanguageContext.Provider>
+        );
+        expect(screen.getByText(strings.hazzatDownloadsUnavailable)).toBeInTheDocument();
+        const downloads = screen.getAllByRole("link").map(link => link.getAttribute("href"));
+        expect(downloads).not.toContain("/downloads/Hazzat_v1_10a.zip");
+        expect(downloads).not.toContain("/downloads/Hazzat_v2_0.zip");
+        expect(downloads.includes("/downloads/copticfonts.zip")).toBe(offersCoptic);
+    });
 });
-
 
 it.each(["/Help/HazzatKeyboardMap", "/Help/SmallLetters", "/Help/CapitalLetters"])(
     "offers both Hazzat 2.0 keyboard maps at %s",

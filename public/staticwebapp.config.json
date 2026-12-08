@@ -1,6 +1,7 @@
 {
 
     "navigationFallback": {
-        "rewrite": "/index.html"
+        "rewrite": "/index.html",
+        "exclude": ["/downloads/Hazzat_v1_10a.zip", "/downloads/Hazzat_v2_0.zip"]
     }
 }

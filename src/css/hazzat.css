@@ -47,8 +47,8 @@ Hymn text Styles
 :root {
     --english-font-size: 18px;
     --arabic-font-size: 22px;
-    --content-font-color: BLACK;
-    --hazzat-font-color: BLACK;
+    --content-font-color: currentColor;
+    --hazzat-font-color: currentColor;
 }
 
 .CopticFont {
