@@ -340,8 +340,9 @@ describe("BookletPdfGenerator", () => {
                 expect(calls.length).toBeGreaterThan(0);
                 calls.forEach(([, options]) => expect(options?.color).toEqual({ type: "RGB", red: 0, green: 0, blue: 128 / 255 }));
             }
-            const notes = draws.mock.calls.filter(([text]) => text === "x");
-            expect(notes.length).toBeGreaterThanOrEqual(3);
+            const noteKeys = ["x", "o", "ج"];
+            const notes = draws.mock.calls.filter(([text]) => noteKeys.includes(text));
+            noteKeys.forEach(key => expect(notes.some(([text]) => text === key)).toBe(true));
             notes.forEach(([, options]) => expect(options?.color).toEqual({ type: "RGB", red: 128 / 255, green: 0, blue: 0 }));
             expect(draws.mock.calls.find(([text]) => text === "CommentInk")![1]!.color).toEqual({ type: "RGB", red: .55, green: .16, blue: .14 });
         } finally { draws.mockRestore(); }
