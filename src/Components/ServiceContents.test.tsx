@@ -1,5 +1,5 @@
 import { assignedFormatFixture, sharedServiceFixture } from "../testSupport/sharedServiceFixture";
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ServiceContents from './ServiceContents';
 import { EnvironmentContext, prodEnvProps } from '../Contexts/Environment/EnvironmentContext';
@@ -34,6 +34,10 @@ describe('ServiceContents - URL Deep Linking', () => {
     get: jest.fn(),
   };
 
+  const textFormat = assignedFormatFixture('1', 'Text', 1);
+  textFormat.variations[0].content.paragraphs = [
+    { columns: [{ language: 'English', content: 'Opening verse' }] }
+  ];
   const mockService: IServiceInfo = {
     id: 'vespers',
     name: 'Vespers',
@@ -49,7 +53,7 @@ describe('ServiceContents - URL Deep Linking', () => {
         displayName: 'Opening Hymn',
         order: 1,
         formats: [
-          assignedFormatFixture('1', 'Text', 1),
+          textFormat,
           assignedFormatFixture('2', 'Hazzat', 2)
         ]
       },
@@ -73,7 +77,7 @@ describe('ServiceContents - URL Deep Linking', () => {
     mockCloudFrontClient.get.mockImplementation(sharedServiceFixture(mockService));
   });
 
-  it('should load service for /seasons/{id}/services/{id} URL', async () => {
+  it('keeps one cross line after the service hymn list', async () => {
     render(
       <MemoryRouter initialEntries={['/seasons/nativity/services/vespers']}>
         <LanguageContext.Provider value={mockLanguageContext}>
@@ -91,9 +95,11 @@ describe('ServiceContents - URL Deep Linking', () => {
     await waitFor(() => {
       expect(mockCloudFrontClient.get).toHaveBeenCalledWith('/v5/seasons/nativity/services/vespers.json');
     });
+    await screen.findByRole('link', { name: 'Opening Hymn' });
+    expect(screen.getAllByTestId('cross-divider')).toHaveLength(1);
   });
 
-  it('should load service once for /seasons/{id}/services/{id}/hymns/{id} URL', async () => {
+  it('shows one cross line after the expanded hymn and loads the service once', async () => {
     render(
       <MemoryRouter initialEntries={['/seasons/nativity/services/vespers/hymns/opening-hymn']}>
         <LanguageContext.Provider value={mockLanguageContext}>
@@ -112,6 +118,8 @@ describe('ServiceContents - URL Deep Linking', () => {
       expect(mockCloudFrontClient.get.mock.calls.filter(([path]) => path === "/v5/seasons/nativity/services/vespers.json")).toHaveLength(1);
     });
     expect(mockCloudFrontClient.get).toHaveBeenCalledWith('/v5/seasons/nativity/services/vespers.json');
+    await screen.findByText('Opening verse');
+    expect(screen.getAllByTestId('cross-divider')).toHaveLength(1);
   });
 
   it('should load service once for /seasons/{id}/services/{id}/hymns/{id}/formats/{id} URL', async () => {

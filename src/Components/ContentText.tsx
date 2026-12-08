@@ -140,7 +140,7 @@ function ContentText(props: IProps) {
         return cell;
     };
 
-    const addContentRow = (columns: TextColumn[], isComment: boolean) => {
+    const addContentRow = (columns: TextColumn[], isComment: boolean, hasNextParagraph: boolean) => {
         // Sort columns to ensure correct order: English, Coptic, Arabic
         const sortedColumns = [...columns].sort((a, b) => {
             const orderMap: { [key: string]: number } = {
@@ -157,7 +157,7 @@ function ContentText(props: IProps) {
             return getColCell(col, isComment, index < sortedColumns.length - 1);
         });
 
-        if (isComment) {
+        if (isComment || !hasNextParagraph) {
             cells.push(<td key="sep" style={{display: "none"}}></td>);
         } else {
             cells.push(<td key="sep" className="separator-text-content"><CrossDivider isMini={true} /></td>);
@@ -176,22 +176,15 @@ function ContentText(props: IProps) {
         currRowId = 0;
         currCelId = 0;
         colDefId = 0;
-        paragraphs && paragraphs.forEach((paragraph) => {
-            // Filter out empty columns first
-            const nonEmptyColumns = paragraph.columns.filter(col => col.content && col.content.trim() !== "");
-            
-            // get current mask based on non-empty columns
-            const currentMask = getTableMask(nonEmptyColumns);
-            if (currentMask === 0) return;
-
-            // ensure table instantiated
-            ensureTableInstantiated(currentMask);
-
-            // add a new row with only non-empty columns
-            addContentRow(nonEmptyColumns, !!paragraph.isComment);
-
-            // update mask
-            prevMask = currentMask;
+        const visibleParagraphs = (paragraphs ?? []).flatMap(paragraph => {
+            const columns = paragraph.columns.filter(col => col.content && col.content.trim() !== "");
+            const mask = getTableMask(columns);
+            return mask ? [{ columns, mask, isComment: !!paragraph.isComment }] : [];
+        });
+        visibleParagraphs.forEach(({ columns, mask, isComment }, index) => {
+            ensureTableInstantiated(mask);
+            addContentRow(columns, isComment, index < visibleParagraphs.length - 1);
+            prevMask = mask;
         });
 
         const tables = contentTables.map((tbl) =>

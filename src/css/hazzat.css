@@ -17,25 +17,13 @@ Embedded fonts
 }
 @font-face {
     font-family: 'Hazzat';  
-    src: url('../fonts/hazzat1_10a.ttf') format('truetype');
-    font-weight: normal;
-    font-style: normal;
-}
-@font-face {
-    font-family: 'Hazzat Vertical';
-    src: url('../fonts/HazzatV.ttf') format('truetype');
+    src: url('../fonts/Hazzat.ttf') format('truetype');
     font-weight: normal;
     font-style: normal;
 }
 @font-face {
     font-family: 'Hazzat Arabic';
-    src: url('../fonts/HazzatA.ttf') format('truetype');
-    font-weight: normal;
-    font-style: normal;
-}
-@font-face {
-    font-family: 'Hazzat Vertical Arabic';
-    src: url('../fonts/HazzatVA.ttf') format('truetype');
+    src: url('../fonts/Hazzat_Arabic.ttf') format('truetype');
     font-weight: normal;
     font-style: normal;
 }
@@ -59,8 +47,8 @@ Hymn text Styles
 :root {
     --english-font-size: 18px;
     --arabic-font-size: 22px;
-    --content-font-color: BLACK;
-    --hazzat-font-color: BLACK;
+    --content-font-color: currentColor;
+    --hazzat-font-color: currentColor;
 }
 
 .CopticFont {
@@ -75,23 +63,10 @@ Hymn text Styles
     font-family: 'Hazzat';
     font-size: var(--english-font-size);
 }
-.HazzatVFont {
-    COLOR: var(--hazzat-font-color);
-    text-decoration: none;
-    font-family: "Hazzat Vertical";
-    font-size: var(--english-font-size);
-}
 .HazzatAFont {
     COLOR: var(--hazzat-font-color);
     text-decoration: none;
     font-family: 'Hazzat Arabic';
-    font-size: var(--arabic-font-size);
-    direction: rtl;
-}
-.HazzatVAFont {
-    COLOR: var(--hazzat-font-color);
-    text-decoration: none;
-    font-family: 'Hazzat Vertical Arabic';
     font-size: var(--arabic-font-size);
     direction: rtl;
 }

@@ -49,3 +49,15 @@ test("blank translations and changing paragraph languages do not leave trailing 
     expect(cells[2]).not.toHaveClass("contentRBorder");
     within(comment).getAllByRole("cell").forEach(cell => expect(cell).not.toHaveClass("contentRBorder"));
 });
+
+test("keeps small cross lines between visible paragraphs only", () => {
+    render(<ContentText variations={[variation({ contentType: ContentType.TextContent, paragraphs: [
+        { columns: [column(ContentLanguage.English)] },
+        { columns: [column(ContentLanguage.Coptic)] },
+        { columns: [{ language: ContentLanguage.Arabic, content: " " }] }
+    ] })]} />);
+    const [first, last] = screen.getAllByRole("row");
+    expect(within(first).getByTestId("cross-divider")).toBeInTheDocument();
+    expect(within(last).queryByTestId("cross-divider")).not.toBeInTheDocument();
+    expect(screen.getAllByTestId("cross-divider")).toHaveLength(2);
+});

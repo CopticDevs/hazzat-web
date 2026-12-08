@@ -82,6 +82,6 @@ export default function ServiceContents({ seasonId, serviceId, serviceName, hymn
         {(selectedHymn ? [selectedHymn] : hymns).map((hymn, index) => <HymnRow
             key={`${seasonId}/${serviceId}/${hymn.id}`} hymn={hymn} seasonId={seasonId} serviceId={serviceId}
             isAlternate={index % 2 === 1} isExpanded={hymnId === hymn.id} selectedFormatId={formatId} />)}
-        <CrossDivider />
+        {!selectedHymn && <CrossDivider />}
     </div>;
 }

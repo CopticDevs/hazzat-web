@@ -8,6 +8,8 @@ import { IServiceInfo } from "./Models/IServiceInfo";
 import { IHymnContent, ITextContent, IVariationInfo } from "./Models/IVariationInfo";
 import { SearchTextDocument, SearchPassage, searchPlainText } from "./SearchMatching";
 import { ISeasonTranslations } from "./Models/ISeasonTranslations";
+import { placementPath, projectV6Search, readV6SearchIndex } from "./SearchV6";
+import { readV6Manifest, readV6Service } from "./ContentV6";
 import { createContentPaths } from "./ContentPaths";
 import { ContentResourceClient } from "./ContentResourceClient";
 import { assignmentTitle, localizedName, validateEnglishTitle, resolveSharedService, SharedService, validateIdentity, validateLibraryRecord, validateService } from "./SharedContent";
@@ -15,14 +17,15 @@ import { assignmentTitle, localizedName, validateEnglishTitle, resolveSharedServ
 export class HymnsDataProvider implements IHymnsDataProvider {
     private cloudFrontClient: AxiosInstance;
     private language: string;
-    private readonly paths: ReturnType<typeof createContentPaths>;
+    private readonly v5Paths = createContentPaths();
+    private readonly useV6: boolean;
     private readonly resources: ContentResourceClient;
     private seasonTranslationsCache: ISeasonTranslations | null = null;
-    private searchText?: { expires: number; promise: Promise<SearchTextDocument[]> };
+    private searchText?: { key: string; expires: number; promise: Promise<SearchTextDocument[]> };
 
-    constructor(language: string, _envBaseUrl: string, cloudFrontUrl: string, options: { useEtags?: boolean } = {}) {
+    constructor(language: string, _envBaseUrl: string, cloudFrontUrl: string, options: { useEtags?: boolean; useV6?: boolean } = {}) {
         this.language = language;
-        this.paths = createContentPaths();
+        this.useV6 = options.useV6 ?? process.env.REACT_APP_HAZZAT_CONTENT_VERSION === "6";
         
         // CloudFront client for S3 content
         this.cloudFrontClient = axios.create({
@@ -39,8 +42,14 @@ export class HymnsDataProvider implements IHymnsDataProvider {
         return this.resources.read(path, validate);
     }
 
+    private async contentPaths() {
+        if (!this.useV6) return this.v5Paths;
+        const manifest = await this.read("/v6/manifest.json", readV6Manifest);
+        return createContentPaths(manifest.releaseId);
+    }
+
     private async readSeasons(): Promise<ISeasonInfo[]> {
-        return this.read(this.paths.seasons(), data => {
+        return this.read((await this.contentPaths()).seasons(), data => {
             if (!Array.isArray(data)) throw new Error("Invalid season metadata");
             for (const season of data) validateEnglishTitle(season?.name);
             return data as ISeasonInfo[];
@@ -48,7 +57,14 @@ export class HymnsDataProvider implements IHymnsDataProvider {
     }
 
     private async readSharedService(seasonId: string, serviceId: string): Promise<SharedService> {
-        return this.read(this.paths.service(seasonId, serviceId), data => validateService(data, seasonId, serviceId));
+        const paths = await this.contentPaths();
+        return this.readServiceRecord(paths, seasonId, serviceId);
+    }
+
+    private readServiceRecord(paths: ReturnType<typeof createContentPaths>, seasonId: string, serviceId: string) {
+        const path = paths.service(seasonId, serviceId);
+        if (!this.useV6) return this.read(path, data => validateService(data, seasonId, serviceId));
+        return this.read<unknown>(path).then(data => readV6Service(data, seasonId, serviceId));
     }
 
     public async getServiceSummary(seasonId: string, serviceId: string): Promise<IServiceInfo | undefined> {
@@ -74,13 +90,13 @@ export class HymnsDataProvider implements IHymnsDataProvider {
         }
 
         // Only load Arabic translations if language is Arabic
-        if (this.language !== 'ar') {
+        if (this.useV6 || this.language !== 'ar') {
             this.seasonTranslationsCache = {};
             return this.seasonTranslationsCache;
         }
 
         try {
-            const translations = await this.read<ISeasonTranslations>(this.paths.seasonsArabic());
+            const translations = await this.read<ISeasonTranslations>(this.v5Paths.seasonsArabic());
             this.seasonTranslationsCache = translations;
             return translations;
         } catch (ex) {
@@ -93,7 +109,7 @@ export class HymnsDataProvider implements IHymnsDataProvider {
     private mergeSeasonTranslations(seasons: ISeasonInfo[], translations: ISeasonTranslations): ISeasonInfo[] {
         return seasons.map(season => {
             const translation = translations[season.id];
-            const nameAr = translation?.name;
+            const nameAr = this.useV6 && this.language === "ar" ? season.nameAr : translation?.name;
             
             return {
                 ...season,
@@ -168,10 +184,11 @@ export class HymnsDataProvider implements IHymnsDataProvider {
 
     public async getService(seasonId: string, serviceId: string): Promise<IServiceInfo | undefined> {
         try {
-            const source = await this.readSharedService(seasonId, serviceId);
+            const paths = await this.contentPaths();
+            const source = await this.readServiceRecord(paths, seasonId, serviceId);
             const resolved = await resolveSharedService(source,
-                id => this.read(this.paths.hymn(id), data => validateIdentity(data, id)),
-                id => this.read(this.paths.content(id), data => validateLibraryRecord(data, id)), this.language);
+                this.useV6 ? undefined : id => this.read(paths.hymn(id), data => validateIdentity(data, id)),
+                id => this.read(paths.content(id), data => validateLibraryRecord(data, id, this.useV6 ? 6 : 5)), this.language);
             return this.mergeServiceTranslation(resolved, await this.getSeasonTranslations());
         } catch (error) {
             this.resources.invalidate();
@@ -180,10 +197,12 @@ export class HymnsDataProvider implements IHymnsDataProvider {
     }
 
     /** Opt-in text search only: deduplicate shared records and never fetch media or scores. */
-    public getSearchTextIndex(): Promise<SearchTextDocument[]> {
-        if (this.searchText && this.searchText.expires > Date.now()) return this.searchText.promise;
-        const promise = this.loadSearchTextIndex();
-        const cached = { expires: Infinity, promise };
+    public async getSearchTextIndex(): Promise<SearchTextDocument[]> {
+        const paths = await this.contentPaths();
+        const key = paths.searchIndex();
+        if (this.searchText?.key === key && this.searchText.expires > Date.now()) return this.searchText.promise;
+        const promise = this.loadSearchTextIndex(paths);
+        const cached = { key, expires: Infinity, promise };
         this.searchText = cached;
         promise.then(() => { cached.expires = Date.now() + 5 * 60_000; }, () => {
             if (this.searchText === cached) this.searchText = undefined;
@@ -192,23 +211,24 @@ export class HymnsDataProvider implements IHymnsDataProvider {
         return promise;
     }
 
-    private async loadSearchTextIndex(): Promise<SearchTextDocument[]> {
-        const index = await this.getReferenceIndex();
-        const paths = Array.from(new Set(Object.values(index).flatMap(entry => (entry.usages || []).map(use => `${use.seasonId}/${use.serviceId}`))));
+    private async loadSearchTextIndex(paths: ReturnType<typeof createContentPaths>): Promise<SearchTextDocument[]> {
+        const v6 = this.useV6 ? await this.readSearchProjection(paths) : undefined;
+        const index = v6?.references ?? await this.getReferenceIndex();
+        const servicePaths = Array.from(new Set(Object.values(index).flatMap(entry => (entry.usages || []).map(use => use.seasonId + "/" + use.serviceId))));
         const documents: SearchTextDocument[] = [];
         const records = new Map<string, Promise<SearchPassage[]>>();
         // Limit the work queue as well as HTTP concurrency. No request per keystroke.
         let next = 0;
         const worker = async () => {
-            while (next < paths.length) {
-                const [seasonId, serviceId] = paths[next++].split("/");
-                const service = await this.readSharedService(seasonId, serviceId);
+            while (next < servicePaths.length) {
+                const [seasonId, serviceId] = servicePaths[next++].split("/");
+                const service = await this.readServiceRecord(paths, seasonId, serviceId);
                 for (const hymn of service.hymns) {
                     const passages: SearchPassage[] = [];
                     for (const ref of hymn.formats["1"] || []) {
                         let record = records.get(ref.contentId);
                         if (!record) {
-                            record = this.read(this.paths.content(ref.contentId), data => validateLibraryRecord(data, ref.contentId)).then(value => {
+                            record = this.read(paths.content(ref.contentId), data => validateLibraryRecord(data, ref.contentId, this.useV6 ? 6 : 5)).then(value => {
                                 if (value.contentType !== "Text") throw new Error("Invalid search text assignment");
                                 return (value.content as unknown as ITextContent).paragraphs.filter(p => !p.isComment)
                                     .flatMap(p => p.columns.map(column => ({ text: searchPlainText(column.content), language: column.language }))).filter(p => p.text);
@@ -217,20 +237,27 @@ export class HymnsDataProvider implements IHymnsDataProvider {
                         }
                         passages.push(...await record);
                     }
-                    if (passages.length) documents.push({ hymnId: hymn.hymnId, seasonId, serviceId, passages: Array.from(new Map(passages.map(p => [JSON.stringify([p.language, p.text]), p])).values()) });
+                    const group = v6?.groupByPlacement.get(placementPath({ seasonId, serviceId, hymnId: hymn.hymnId }));
+                    if (passages.length) documents.push({ hymnId: group ?? hymn.hymnId, seasonId, serviceId,
+                        passages: Array.from(new Map(passages.map(p => [JSON.stringify([p.language, p.text]), p])).values()) });
                 }
             }
         };
         // Wait for every worker even on failure, so retry cannot overlap an old batch.
-        const outcomes = await Promise.allSettled(Array.from({ length: Math.min(4, paths.length) }, worker));
+        const outcomes = await Promise.allSettled(Array.from({ length: Math.min(4, servicePaths.length) }, worker));
         const failed = outcomes.find(outcome => outcome.status === "rejected") as PromiseRejectedResult | undefined;
         if (failed) throw failed.reason;
         return documents;
     }
 
+    private async readSearchProjection(paths: ReturnType<typeof createContentPaths>) {
+        return projectV6Search(await this.read(paths.searchIndex(), readV6SearchIndex));
+    }
+
     public async getReferenceIndex(): Promise<IReferenceIndex> {
         try {
-            const source = await this.read<IReferenceIndex>(this.paths.hymnReferences());
+            if (this.useV6) return (await this.readSearchProjection(await this.contentPaths())).references;
+            const source = await this.read<IReferenceIndex>(this.v5Paths.hymnReferences());
             const index: IReferenceIndex = JSON.parse(JSON.stringify(source));
             for (const entry of Object.values(index)) entry.usages = [];
             // Existing v4 publishers contain only canonical names. Read thin assignments
@@ -240,10 +267,12 @@ export class HymnsDataProvider implements IHymnsDataProvider {
                 ...Object.values(index).flatMap(entry => entry.services),
                 ...seasons.flatMap(season => (season.serviceIds ?? []).map(id => `${season.id}/${id}`))
             ]);
-            await Promise.all(Array.from(servicePaths).map(async path => {
+            const locations = Array.from(servicePaths, path => {
                 const parts = path.split("/");
                 if (parts.length !== 2) throw new Error("Invalid service reference");
-                const [seasonId, serviceId] = parts;
+                return parts;
+            });
+            await Promise.all(locations.map(async ([seasonId, serviceId]) => {
                 const service = await this.readSharedService(seasonId, serviceId);
                 for (const binding of service.hymns) {
                     const entry = index[binding.hymnId];

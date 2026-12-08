@@ -1,0 +1,42 @@
+.font-downloads section + section {
+    margin-block-start: 2rem;
+}
+
+.font-downloads .font-details-link {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: .14em;
+}
+
+.font-downloads .font-download-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .6em;
+    padding: .6em 1em;
+    border: 1px solid currentColor;
+    border-radius: .25rem;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: .14em;
+}
+
+.hazzat-word-preview {
+    max-inline-size: 48rem;
+    margin: 2rem auto;
+    text-align: center;
+}
+
+.hazzat-word-preview img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-block-end: .5rem;
+    border: 1px solid var(--rule);
+}
+
+.hazzat-word-preview a {
+    display: block;
+    text-decoration: underline;
+    text-underline-offset: .14em;
+}

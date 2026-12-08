@@ -5,6 +5,7 @@ export const publicKeys = [
   'REACT_APP_HAZZAT_PROD_CONTENT_BASE_URL',
   'REACT_APP_HAZZAT_CONTENT_BASE_URL',
   'REACT_APP_HAZZAT_CONTENT_ETAGS',
+  'REACT_APP_HAZZAT_CONTENT_VERSION',
 ];
 export function publicDefinitions(env) {
   return Object.fromEntries(publicKeys.map(key => [
