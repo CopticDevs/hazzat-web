@@ -53,6 +53,21 @@ function UsingVerticalHazzatFont() {
         { key: "&", description: strings.markSeven },
     ];
 
+    const arabicMappings = [
+        { keys: "]", notation: "د", description: strings.oneShortNote },
+        { keys: "[", notation: "ج", description: strings.oneNote },
+        { keys: "P", notation: "ح", description: strings.longVerticalNote },
+        { keys: "P, comma", notation: "حو", description: strings.veryLongVerticalNote },
+        { keys: "Shift+]", notation: ">", description: strings.oneShortVibrated },
+        { keys: "Shift+[", notation: "<", description: strings.oneVibrated },
+        { keys: "Shift+P", notation: "؛", description: strings.longWavyVerticalNote },
+        { keys: "Shift+P, comma", notation: "؛و", description: strings.veryLongWavyVerticalNote },
+        { keys: "M", notation: "ة", description: strings.abruptNote },
+        { keys: ".", notation: "ز", description: strings.pauseMark },
+        { keys: "[, +", notation: "ج+", description: strings.higherTone },
+        { keys: "Shift+[, -", notation: "<-", description: strings.lowerTone },
+    ];
+
     useEffect(() => {
         document.title = strings.usingTheVerticalHazzatFont + " - hazzat.com";
     }, [languageProperties.localeName]);
@@ -96,6 +111,8 @@ function UsingVerticalHazzatFont() {
                 </div>
                 <div className="clear" />
                 <p><LocalizedMessage of="aboutHelpContent" /></p>
+                <p><LocalizedMessage of="hazzatVerticalHelpIntro" /></p>
+                <p><MyNavLink to="/Help/HazzatKeyboardMap"><LocalizedMessage of="hazzatKeybdMap" /></MyNavLink></p>
             </section>
 
             <section id="aboutVerticalHazzat" className="helpSection">
@@ -131,6 +148,26 @@ function UsingVerticalHazzatFont() {
                                 </tr>
                             );
                         })}
+                    </tbody>
+                </table>
+                <h3 className="mt-4"><LocalizedMessage of="hazzatArabicKeyboard" /></h3>
+                <p><LocalizedMessage of="hazzatArabicVerticalInstructions" /></p>
+                <table aria-label={strings.hazzatArabicKeyboard}>
+                    <thead>
+                        <tr>
+                            <th className="border p-2"><LocalizedMessage of="hazzatPhysicalKey" /></th>
+                            <th className="border p-2"><LocalizedMessage of="symbol" /></th>
+                            <th className="border p-2"><LocalizedMessage of="description" /></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {arabicMappings.map(({ keys, notation, description }) => (
+                            <tr key={keys}>
+                                <td className="border p-2"><kbd dir="ltr">{keys}</kbd></td>
+                                <td className="border p-2" dir="rtl"><bdi dir="rtl" className="HazzatAFont" style={{ fontSize: "29pt" }}>{notation}</bdi></td>
+                                <td className="border p-2">{description}</td>
+                            </tr>
+                        ))}
                     </tbody>
                 </table>
             </section>
