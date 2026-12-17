@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arabic Hazzat · Spacing proof</title>
+<style>FONTCSS
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#163349;font:15px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif}main{max-width:1320px;padding:25px 35px;margin:auto}h1{font:600 36px/1.1 Georgia;margin:8px 0}h2{font-size:18px}p{margin:7px 0}small,.sub{color:#546c78}header{display:flex;justify-content:space-between;gap:20px;align-items:center}strong{color:#116859}label,button,select,input{font:inherit}button,select,input{border-radius:6px;background:white;color:#14374d;border:1px solid #bac7cd;padding:7px 11px;max-width:100%}button{cursor:pointer}button.on,button:hover{background:#173e52;color:white}button:disabled{opacity:.45}button.on{border-color:#173e52}nav,section,footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}nav{margin:22px 0 12px}section{padding-bottom:12px}.pill{background:#e2ede8;border-radius:6px;padding:9px 13px;color:#176654}summary{cursor:pointer;font-weight:600}details{padding:10px 0}#stat{font-size:13px}#stat.bad{background:#ffedcc;color:#724910}.wrap{overflow:auto}table{width:100%;border-collapse:collapse;table-layout:fixed;background:white;min-width:780px}th,td{padding:9px 14px;text-align:left;border-bottom:1px solid #dae1e2}th{background:#e5eaec;font-size:13px}th:nth-child(3){background:#dbeae2}td:nth-child(3){background:#f6fbf8}td:first-child,th:first-child{width:19%}td:last-child,th:last-child{width:12%}.sample{font:var(--px,46px)/1.42 Old;color:#972f40;white-space:pre;display:flex;align-items:center;justify-content:center;min-width:max-content;padding:.15em .35em}.lyric{font-family:Naskh;color:#173e52}.box{overflow:auto}.guide .music{background:#f4e6cd;outline:1px dashed #bd9854}.music{unicode-bidi:isolate;white-space:pre}.key{display:flex;flex-wrap:wrap;gap:3px}.key span{font:16px/1.25 monospace;unicode-bidi:isolate}td small{display:block;margin-top:4px}.bad{color:#a34d0c}footer{justify-content:space-between;padding:15px 0}#page{width:78px}#size{padding:0;width:100px}#custom{width:220px}#ctx{width:80px}#count{margin-left:auto;font-size:13px}#modes{display:contents}#note{font-size:14px;margin:2px 0 12px}a{color:#116859}
+@media(max-width:750px){main{padding:15px}header{display:block}h1{font-size:29px}#stat{margin:10px 0}}@media print{nav,section,footer,details,#stat{display:none}body{background:white}main{padding:0}tr{break-inside:avoid}table{min-width:0}.sample{font-size:29px}td,th{padding:6px}}
+</style>
+<main><header><div><strong>HAZZAT &nbsp; / &nbsp; V6 FONT REVIEW</strong><h1>Arabic stack spacing</h1><p>Compare the same keys in the pre-change font and the candidate. Red is notation. Blue is the next lyric.</p></div><div id="stat" class="pill">Loading the embedded fonts…</div></header>
+<details><summary>Audit scope and reading the results</summary>
+<p>451,884 prior cases plus 732 boundary checks passed in HarfBuzz. Only six Arabic horizontal stacks change, before a space or at the end of a shaped run. A regular space and a nonbreaking space both work. A bare stack still needs a following space for full clearance. An internal space after a tall stack also widens. Joined keys should stay connected. Use the browser checks above to confirm support.</p>
+<p>Numbers show the clearance after one space in 2,048 units per em. A negative value means the ink extends past the blank. The proof aims for a minimum of 210 units. The dotted guide outlines the space reserved for the entire notation run. It is not a pitch guide.</p>
+<p>The Arabic and English tabs include every previous guide example, ordered key pair and triple, plus both vertical sets of 20 note forms, 400 pairs and 8,000 triples. Some raw combinations test shaping only. English uses the same unchanged font in both columns. Keys are listed in typing order. ␣ is space and ⍽ is nonbreaking space. Hover for Unicode. Use the page number to jump through large sets.</p>
+<p>Print saves the displayed page. Export saves flagged cases as JSON. Flags last for this session. Use Custom to try additional sequences. For a realistic lyric boundary, include a final space after the last horizontal stack.</p></details>
+<nav><div id="modes"></div><button id="all">All 14 stacks</button><button id="export">Export flags (0)</button></nav>
+<section><select id="group" aria-label="Test group"></select><label>Size <input type="range" min="24" max="92" value="46" id="size"> <span id="px"></span></label><label><input id="margin" type="checkbox"> Guides</label><label><input type="checkbox" id="lyrics" checked> Lyric</label><input dir="rtl" value="ـي" id="ctx" aria-label="Following lyric"><span id="count"></span></section>
+<section id="tools"><button id="prev">Previous</button><label>Page <input type="number" min="1" id="page"></label><span id="pages"></span><button id="next">Next</button><input id="custom" placeholder="Type notation here" aria-label="Custom keys"><button id="add">Add case</button><button onclick="print()">Print page</button></section>
+<div id="note"></div>
+<div class="wrap"><table><thead><tr><th>Keys · typing order</th><th>Baseline</th><th>Candidate</th><th>Review</th></tr></thead><tbody id="body"></tbody></table></div>
+<footer><button onclick="$('prev').click()">Previous page</button><span id="end"></span><button onclick="$('next').click()">Next page</button></footer></main>
+<script>
+const sets=DATASETS,gaps=GAPDATA,$=id=>document.getElementById(id),names=['English horizontal','English vertical','Arabic horizontal','Arabic vertical'],flags=new Map(),custom=sets.map(()=>[]),limit=24
+const make=(tag,text,cls='')=>{const a=document.createElement(tag);a.textContent=text;a.className=cls;return a}
+let mode=2,group='',page=1,total=0,rows,at
+function choose(i,g){
+ mode=i;const d=sets[i];[...$('modes').children].forEach(b=>b.classList.toggle('on',+b.dataset.i===i))
+ const groups=[...(i===2?['All 14 stacks']:[]),...Object.keys(d.groups),'All keys','All key pairs','All key triples',...(d.v?['Vertical note triples']:[]),'Custom','Flags']
+ $('group').replaceChildren(...groups.map(x=>new Option(x,x)));$('group').value=g||groups[0];$('ctx').value=d.ar?'ـي':'me';$('ctx').dir=$('custom').dir=d.ar?'rtl':'ltr';$('custom').value='';load()
+}
+function load(){
+ const d=sets[mode];group=$('group').value;page=1
+ let seq=group==='Vertical note triples'?d.tokens:[...d.alpha],n=seq.length
+ if(group.startsWith('All key')||group==='Vertical note triples'){
+ let k=group.endsWith('triples')?3:group.endsWith('pairs')?2:1
+ total=n**k;at=i=>(k===3?seq[Math.floor(i/n/n)]:'')+(k>=2?seq[Math.floor(i/n)%n]:'')+seq[i%n]
+ }else{
+ rows=group==='All 14 stacks'?Object.keys(gaps).map(c=>c+' '):group==='Flags'?[...flags.values()].filter(r=>r.mode===mode).map(r=>r.text):group==='Custom'?custom[mode]:d.groups[group];total=rows.length;at=i=>rows[i]
+ }
+ $('note').textContent=group==='All 14 stacks'?'Regular 1–7, then short 1–7. Each sample includes one final space. Reducing overlap should leave every stroke in its original position relative to the others.':group==='Psalm 151'?'Psalm 151 · Four stack patterns from the Arabic Praises score. The six-note example occurs four times.':group==='No space'?'Stress test. With no space at the lyric boundary a taller stack can still overlap lyrics.':group==='Expected changes'?'20,094 earlier checks with wider stacks at spaces or run ends.':names[mode]+' · '+group
+ show()
+}
+function sample(t,f,ar,visible){
+ let box=make('div','','box'),a=make('div','','sample');a.dir=ar?'rtl':'ltr'
+ let b=make('bdi',t,'music');b.dir=a.dir;b.lang=ar?'ar':'en';b.style.fontFamily=f;a.append(b)
+ if(visible)a.append(make('bdi',$('ctx').value,'lyric'))
+ box.append(a);return box
+}
+function show(){
+ const d=sets[mode],pages=Math.max(1,Math.ceil(total/limit));page=Math.min(pages,Math.max(1,Math.floor(page)||1));const start=(page-1)*limit
+ $('count').textContent=(total?start+1:0)+'–'+Math.min(start+limit,total)+' of '+total.toLocaleString()
+ $('end').textContent=names[mode]+' · '+$('count').textContent;$('page').value=page;$('page').max=pages;$('pages').textContent='of '+pages;$('prev').disabled=page===1;$('next').disabled=page===pages
+ $('body').replaceChildren()
+ for(let i=start;i<Math.min(start+limit,total);i++){
+ const t=at(i),tr=make('tr',''),td=make('td',''),key=make('div','','key'),id=mode+'|'+t
+ key.title=Array.from(t,c=>'U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')).join(' ')
+ for(const ch of t)key.append(make('span',ch===' '?'␣':ch==='\xa0'?'⍽':ch))
+ let label='#'+(i+1),c=t.at(-2),gap=gaps[c]
+ if(mode===2&&t.length>1&&/[ \u00a0]$/.test(t)&&gap!==undefined){
+ const k=Object.keys(gaps).indexOf(c);label=(k<7?'Regular ':'Short ')+(k%7+1)+' · '+gap+' → '+Math.max(210,gap)
+ }
+ td.append(key,make('small',label,gap<0?'bad':''));tr.append(td)
+ for(const f of d.ar?['Old','New']:['Latin','Latin']){const cell=make('td','');cell.append(sample(t,f,d.ar,$('lyrics').checked));tr.append(cell)}
+ const btn=make('button',flags.has(id)?'Flagged':'Flag',flags.has(id)?'on':''),cell=make('td','')
+ btn.onclick=()=>{if(flags.has(id))flags.delete(id);else flags.set(id,{mode,group,text:t,lyric:$('ctx').value});$('export').textContent='Export flags ('+flags.size+')';if(group==='Flags')load();else show()}
+ cell.append(btn);tr.append(cell);$('body').append(tr)
+ }
+}
+for(let i of [2,3,0,1]){let b=make('button',names[i]);b.dataset.i=i;b.onclick=()=>choose(i);$('modes').append(b)}
+$('prev').onclick=()=>{page--;show()};$('next').onclick=()=>{page++;show()};$('page').onchange=()=>{page=+$('page').value;show()};$('group').onchange=load
+$('size').oninput=()=>{const sz=$('size').value+'px';$('px').textContent=sz;document.documentElement.style.setProperty('--px',sz)};$('size').oninput()
+$('margin').onchange=()=>document.body.classList.toggle('guide',$('margin').checked)
+$('all').onclick=()=>choose(2);$('lyrics').onchange=show;$('ctx').oninput=show
+$('add').onclick=()=>{if(!$('custom').value)return;custom[mode].unshift($('custom').value);$('group').value='Custom';load()}
+$('export').onclick=()=>{let a=make('a','');a.href=URL.createObjectURL(new Blob([JSON.stringify([...flags.values()],null,2)],{type:'application/json'}));a.download='Spacing-flags.json';a.click()}
+choose(2)
+async function check(){
+ const fs=await Promise.all(['Old','New','Latin','Naskh'].map(f=>document.fonts.load('48px '+f)))
+ if(fs.some(a=>!a.length))throw Error('Font loading failed')
+ const results=[]
+ function width(t,f){
+  let e=sample(t,f,true,false);e.style.cssText='position:absolute;visibility:hidden;top:0;left:0';e.firstChild.style.fontSize='256px';document.body.append(e)
+  let w=e.querySelector('.music').getBoundingClientRect().width;e.remove();return w
+ }
+ for(let [c,g] of Object.entries(gaps))for(let end of [' ','\xa0','',' م','م','ن','ت','ا']){
+  let t='م'+c+end,delta=Math.round((width(t,'New')-width(t,'Old'))*8)
+  let expected=end.length===1&&end.trim()?0:Math.max(0,210-g)
+  results.push({t,delta,expected})
+ }
+ let failures=results.filter(r=>Math.abs(r.delta-r.expected)>4)
+ window.proofStatus={checks:results.length,failures}
+ $('stat').textContent=(112-failures.length)+'/112 browser width checks passed'
+ if(failures.length){$('stat').classList.add('bad');$('stat').textContent+=' · Inspect spacing';$('stat').title=JSON.stringify(failures)}
+}
+check().catch(e=>{$('stat').textContent=String(e);$('stat').classList.add('bad')})
+</script></html>
