@@ -1,0 +1,195 @@
+Font,Left glyph,Right glyph,Left Unicode,Right Unicode,Original units,Proof units,Guide coverage
+Hazzat,space,A,U+0020 U+00A0,U+0041,-113,0,Horizontal
+Hazzat,space,T,U+0020 U+00A0,U+0054,-37,0,Other keys
+Hazzat,space,Y,U+0020 U+00A0,U+0059,-37,0,Other keys
+Hazzat,one,one,U+0031,U+0031,-152,0,Horizontal + Vertical
+Hazzat,A,space,U+0041,U+0020 U+00A0,-113,0,Horizontal
+Hazzat,A,T,U+0041,U+0054,-152,0,Other keys
+Hazzat,A,V,U+0041,U+0056,-152,0,Horizontal
+Hazzat,A,W,U+0041,U+0057,-76,0,Other keys
+Hazzat,A,Y,U+0041,U+0059,-152,0,Other keys
+Hazzat,A,v,U+0041,U+0076,-37,0,Horizontal
+Hazzat,A,w,U+0041,U+0077,-37,0,Horizontal
+Hazzat,A,y,U+0041,U+0079,-37,0,Horizontal
+Hazzat,F,comma,U+0046,U+002C,-227,0,Other keys
+Hazzat,F,period,U+0046,U+002E,-227,0,Horizontal
+Hazzat,F,A,U+0046,U+0041,-113,0,Horizontal
+Hazzat,L,space,U+004C,U+0020 U+00A0,-76,0,Other keys
+Hazzat,L,T,U+004C,U+0054,-152,0,Other keys
+Hazzat,L,V,U+004C,U+0056,-152,0,Other keys
+Hazzat,L,W,U+004C,U+0057,-152,0,Other keys
+Hazzat,L,Y,U+004C,U+0059,-152,0,Other keys
+Hazzat,L,y,U+004C,U+0079,-76,0,Other keys
+Hazzat,P,space,—,U+0020 U+00A0,-37,0,Unmapped
+Hazzat,P,comma,—,U+002C,-264,0,Unmapped
+Hazzat,P,period,—,U+002E,-264,0,Unmapped
+Hazzat,P,A,—,U+0041,-152,0,Unmapped
+Hazzat,R,T,U+0052,U+0054,-37,0,Other keys
+Hazzat,R,V,U+0052,U+0056,-37,0,Other keys
+Hazzat,R,W,U+0052,U+0057,-37,0,Other keys
+Hazzat,R,Y,U+0052,U+0059,-37,0,Other keys
+Hazzat,T,space,U+0054,U+0020 U+00A0,-37,0,Other keys
+Hazzat,T,comma,U+0054,U+002C,-227,0,Other keys
+Hazzat,T,hyphen,U+0054,U+002D U+00AD U+2212,-113,0,Other keys
+Hazzat,T,period,U+0054,U+002E,-227,0,Other keys
+Hazzat,T,colon,U+0054,U+003A,-227,0,Other keys
+Hazzat,T,semicolon,U+0054,U+003B U+037E,-227,0,Other keys
+Hazzat,T,A,U+0054,U+0041,-152,0,Other keys
+Hazzat,T,O,U+0054,—,-37,0,Unmapped
+Hazzat,T,a,U+0054,U+0061,-227,0,Other keys
+Hazzat,T,c,U+0054,U+0063,-227,0,Other keys
+Hazzat,T,e,U+0054,U+0065,-227,0,Other keys
+Hazzat,T,i,U+0054,—,-76,0,Unmapped
+Hazzat,T,o,U+0054,—,-227,0,Unmapped
+Hazzat,T,r,U+0054,U+0072,-76,0,Other keys
+Hazzat,T,s,U+0054,U+0073,-227,0,Other keys
+Hazzat,T,u,U+0054,U+0075,-76,0,Other keys
+Hazzat,T,w,U+0054,U+0077,-113,0,Other keys
+Hazzat,T,y,U+0054,U+0079,-113,0,Other keys
+Hazzat,V,comma,U+0056,U+002C,-188,0,Other keys
+Hazzat,V,hyphen,U+0056,U+002D U+00AD U+2212,-113,0,Horizontal
+Hazzat,V,period,U+0056,U+002E,-188,0,Horizontal
+Hazzat,V,colon,U+0056,U+003A,-76,0,Other keys
+Hazzat,V,semicolon,U+0056,U+003B U+037E,-76,0,Other keys
+Hazzat,V,A,U+0056,U+0041,-152,0,Horizontal
+Hazzat,V,a,U+0056,U+0061,-152,0,Horizontal
+Hazzat,V,e,U+0056,U+0065,-113,0,Horizontal
+Hazzat,V,i,U+0056,—,-37,0,Unmapped
+Hazzat,V,o,U+0056,—,-113,0,Unmapped
+Hazzat,V,r,U+0056,U+0072,-76,0,Horizontal
+Hazzat,V,u,U+0056,U+0075,-76,0,Horizontal
+Hazzat,V,y,U+0056,U+0079,-76,0,Horizontal
+Hazzat,W,comma,U+0057,U+002C,-113,0,Other keys
+Hazzat,W,hyphen,U+0057,U+002D U+00AD U+2212,-37,0,Other keys
+Hazzat,W,period,U+0057,U+002E,-113,0,Other keys
+Hazzat,W,colon,U+0057,U+003A,-37,0,Other keys
+Hazzat,W,semicolon,U+0057,U+003B U+037E,-37,0,Other keys
+Hazzat,W,A,U+0057,U+0041,-76,0,Other keys
+Hazzat,W,a,U+0057,U+0061,-76,0,Other keys
+Hazzat,W,e,U+0057,U+0065,-37,0,Other keys
+Hazzat,W,i,U+0057,—,0,0,Unmapped
+Hazzat,W,o,U+0057,—,-37,0,Unmapped
+Hazzat,W,r,U+0057,U+0072,-37,0,Other keys
+Hazzat,W,u,U+0057,U+0075,-37,0,Other keys
+Hazzat,W,y,U+0057,U+0079,-18,0,Other keys
+Hazzat,Y,space,U+0059,U+0020 U+00A0,-37,0,Other keys
+Hazzat,Y,comma,U+0059,U+002C,-264,0,Other keys
+Hazzat,Y,hyphen,U+0059,U+002D U+00AD U+2212,-188,0,Other keys
+Hazzat,Y,period,U+0059,U+002E,-264,0,Other keys
+Hazzat,Y,colon,U+0059,U+003A,-113,0,Other keys
+Hazzat,Y,semicolon,U+0059,U+003B U+037E,-133,0,Other keys
+Hazzat,Y,A,U+0059,U+0041,-152,0,Other keys
+Hazzat,Y,a,U+0059,U+0061,-152,0,Other keys
+Hazzat,Y,e,U+0059,U+0065,-188,0,Other keys
+Hazzat,Y,i,U+0059,—,-76,0,Unmapped
+Hazzat,Y,o,U+0059,—,-188,0,Unmapped
+Hazzat,Y,p,U+0059,—,-152,0,Unmapped
+Hazzat,Y,q,U+0059,U+0071,-188,0,Other keys
+Hazzat,Y,u,U+0059,U+0075,-113,0,Other keys
+Hazzat,Y,v,U+0059,U+0076,-113,0,Other keys
+Hazzat,f,f,U+0066,U+0066,-37,0,Horizontal
+Hazzat,r,comma,U+0072,U+002C,-113,0,Other keys
+Hazzat,r,period,U+0072,U+002E,-113,0,Horizontal
+Hazzat,v,comma,U+0076,U+002C,-152,0,Other keys
+Hazzat,v,period,U+0076,U+002E,-152,0,Horizontal
+Hazzat,w,comma,U+0077,U+002C,-113,0,Other keys
+Hazzat,w,period,U+0077,U+002E,-113,0,Horizontal
+Hazzat,y,comma,U+0079,U+002C,-152,0,Other keys
+Hazzat,y,period,U+0079,U+002E,-152,0,Horizontal
+Hazzat_Arabic,nonbreakingspace,A,U+0020 U+00A0,U+0041,-113,0,Other keys
+Hazzat_Arabic,nonbreakingspace,T,U+0020 U+00A0,U+0054,-37,0,Other keys
+Hazzat_Arabic,nonbreakingspace,Y,U+0020 U+00A0,U+0059,-37,0,Other keys
+Hazzat_Arabic,one,one,U+0031,U+0031,-152,0,Horizontal + Vertical
+Hazzat_Arabic,A,nonbreakingspace,U+0041,U+0020 U+00A0,-113,0,Other keys
+Hazzat_Arabic,A,T,U+0041,U+0054,-152,0,Other keys
+Hazzat_Arabic,A,V,U+0041,U+0056,-152,0,Other keys
+Hazzat_Arabic,A,W,U+0041,U+0057,-76,0,Other keys
+Hazzat_Arabic,A,Y,U+0041,U+0059,-152,0,Other keys
+Hazzat_Arabic,A,v,U+0041,U+0076,-37,0,Other keys
+Hazzat_Arabic,A,w,U+0041,U+0077,-37,0,Other keys
+Hazzat_Arabic,A,y,U+0041,U+0079,-37,0,Other keys
+Hazzat_Arabic,F,comma,U+0046,U+002C,-227,0,Other keys
+Hazzat_Arabic,F,period,U+0046,U+002E,-227,0,Other keys
+Hazzat_Arabic,F,A,U+0046,U+0041,-113,0,Other keys
+Hazzat_Arabic,L,nonbreakingspace,U+004C,U+0020 U+00A0,-76,0,Other keys
+Hazzat_Arabic,L,T,U+004C,U+0054,-152,0,Other keys
+Hazzat_Arabic,L,V,U+004C,U+0056,-152,0,Other keys
+Hazzat_Arabic,L,W,U+004C,U+0057,-152,0,Other keys
+Hazzat_Arabic,L,Y,U+004C,U+0059,-152,0,Other keys
+Hazzat_Arabic,L,y,U+004C,U+0079,-76,0,Other keys
+Hazzat_Arabic,P,nonbreakingspace,U+0050,U+0020 U+00A0,-37,0,Other keys
+Hazzat_Arabic,P,comma,U+0050,U+002C,-264,0,Other keys
+Hazzat_Arabic,P,period,U+0050,U+002E,-264,0,Other keys
+Hazzat_Arabic,P,A,U+0050,U+0041,-152,0,Other keys
+Hazzat_Arabic,R,T,U+0052,U+0054,-37,0,Other keys
+Hazzat_Arabic,R,V,U+0052,U+0056,-37,0,Other keys
+Hazzat_Arabic,R,W,U+0052,U+0057,-37,0,Other keys
+Hazzat_Arabic,R,Y,U+0052,U+0059,-37,0,Other keys
+Hazzat_Arabic,T,nonbreakingspace,U+0054,U+0020 U+00A0,-37,0,Other keys
+Hazzat_Arabic,T,comma,U+0054,U+002C,-227,0,Other keys
+Hazzat_Arabic,T,hyphen,U+0054,U+002D U+00AD U+2212,-113,0,Other keys
+Hazzat_Arabic,T,period,U+0054,U+002E,-227,0,Other keys
+Hazzat_Arabic,T,colon,U+0054,U+003A,-227,0,Other keys
+Hazzat_Arabic,T,semicolon,U+0054,U+003B U+037E,-227,0,Other keys
+Hazzat_Arabic,T,A,U+0054,U+0041,-152,0,Other keys
+Hazzat_Arabic,T,O,U+0054,U+004F,-37,0,Other keys
+Hazzat_Arabic,T,a,U+0054,U+0061,-227,0,Other keys
+Hazzat_Arabic,T,c,U+0054,U+0063,-227,0,Other keys
+Hazzat_Arabic,T,e,U+0054,U+0065,-227,0,Other keys
+Hazzat_Arabic,T,i,U+0054,U+0069,-76,0,Other keys
+Hazzat_Arabic,T,o,U+0054,U+006F,-227,0,Other keys
+Hazzat_Arabic,T,r,U+0054,U+0072,-76,0,Other keys
+Hazzat_Arabic,T,s,U+0054,U+0073,-227,0,Other keys
+Hazzat_Arabic,T,u,U+0054,U+0075,-76,0,Other keys
+Hazzat_Arabic,T,w,U+0054,U+0077,-113,0,Other keys
+Hazzat_Arabic,T,y,U+0054,U+0079,-113,0,Other keys
+Hazzat_Arabic,V,comma,U+0056,U+002C,-188,0,Other keys
+Hazzat_Arabic,V,hyphen,U+0056,U+002D U+00AD U+2212,-113,0,Other keys
+Hazzat_Arabic,V,period,U+0056,U+002E,-188,0,Other keys
+Hazzat_Arabic,V,colon,U+0056,U+003A,-76,0,Other keys
+Hazzat_Arabic,V,semicolon,U+0056,U+003B U+037E,-76,0,Other keys
+Hazzat_Arabic,V,A,U+0056,U+0041,-152,0,Other keys
+Hazzat_Arabic,V,a,U+0056,U+0061,-152,0,Other keys
+Hazzat_Arabic,V,e,U+0056,U+0065,-113,0,Other keys
+Hazzat_Arabic,V,i,U+0056,U+0069,-37,0,Other keys
+Hazzat_Arabic,V,o,U+0056,U+006F,-113,0,Other keys
+Hazzat_Arabic,V,r,U+0056,U+0072,-76,0,Other keys
+Hazzat_Arabic,V,u,U+0056,U+0075,-76,0,Other keys
+Hazzat_Arabic,V,y,U+0056,U+0079,-76,0,Other keys
+Hazzat_Arabic,W,comma,U+0057,U+002C,-113,0,Other keys
+Hazzat_Arabic,W,hyphen,U+0057,U+002D U+00AD U+2212,-37,0,Other keys
+Hazzat_Arabic,W,period,U+0057,U+002E,-113,0,Other keys
+Hazzat_Arabic,W,colon,U+0057,U+003A,-37,0,Other keys
+Hazzat_Arabic,W,semicolon,U+0057,U+003B U+037E,-37,0,Other keys
+Hazzat_Arabic,W,A,U+0057,U+0041,-76,0,Other keys
+Hazzat_Arabic,W,a,U+0057,U+0061,-76,0,Other keys
+Hazzat_Arabic,W,e,U+0057,U+0065,-37,0,Other keys
+Hazzat_Arabic,W,i,U+0057,U+0069,0,0,Other keys
+Hazzat_Arabic,W,o,U+0057,U+006F,-37,0,Other keys
+Hazzat_Arabic,W,r,U+0057,U+0072,-37,0,Other keys
+Hazzat_Arabic,W,u,U+0057,U+0075,-37,0,Other keys
+Hazzat_Arabic,W,y,U+0057,U+0079,-18,0,Other keys
+Hazzat_Arabic,Y,nonbreakingspace,U+0059,U+0020 U+00A0,-37,0,Other keys
+Hazzat_Arabic,Y,comma,U+0059,U+002C,-264,0,Other keys
+Hazzat_Arabic,Y,hyphen,U+0059,U+002D U+00AD U+2212,-188,0,Other keys
+Hazzat_Arabic,Y,period,U+0059,U+002E,-264,0,Other keys
+Hazzat_Arabic,Y,colon,U+0059,U+003A,-113,0,Other keys
+Hazzat_Arabic,Y,semicolon,U+0059,U+003B U+037E,-133,0,Other keys
+Hazzat_Arabic,Y,A,U+0059,U+0041,-152,0,Other keys
+Hazzat_Arabic,Y,a,U+0059,U+0061,-152,0,Other keys
+Hazzat_Arabic,Y,e,U+0059,U+0065,-188,0,Other keys
+Hazzat_Arabic,Y,i,U+0059,U+0069,-76,0,Other keys
+Hazzat_Arabic,Y,o,U+0059,U+006F,-188,0,Other keys
+Hazzat_Arabic,Y,p,U+0059,U+0070,-152,0,Other keys
+Hazzat_Arabic,Y,q,U+0059,U+0071,-188,0,Other keys
+Hazzat_Arabic,Y,u,U+0059,U+0075,-113,0,Other keys
+Hazzat_Arabic,Y,v,U+0059,U+0076,-113,0,Other keys
+Hazzat_Arabic,f,f,U+0066,U+0066,-37,0,Other keys
+Hazzat_Arabic,r,comma,U+0072,U+002C,-113,0,Other keys
+Hazzat_Arabic,r,period,U+0072,U+002E,-113,0,Other keys
+Hazzat_Arabic,v,comma,U+0076,U+002C,-152,0,Other keys
+Hazzat_Arabic,v,period,U+0076,U+002E,-152,0,Other keys
+Hazzat_Arabic,w,comma,U+0077,U+002C,-113,0,Other keys
+Hazzat_Arabic,w,period,U+0077,U+002E,-113,0,Other keys
+Hazzat_Arabic,y,comma,U+0079,U+002C,-152,0,Other keys
+Hazzat_Arabic,y,period,U+0079,U+002E,-152,0,Other keys
