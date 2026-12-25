@@ -59,17 +59,20 @@ export default function Dock({
   const dock = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = dock.current!;
-    const host = el.closest<HTMLElement>('.learn')!;
+    const host = el.closest<HTMLElement>('.mainContainer') ?? el.closest<HTMLElement>('.learn')!;
     // Changing the viewport also resizes the renderer. Defer the write to the next frame.
     let frame = 0;
     const resize = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => host.style.setProperty('--dock-space', el.offsetHeight + 'px'));
+      frame = requestAnimationFrame(() =>
+        host.style.setProperty('--learn-dock-height', el.offsetHeight + 'px'),
+      );
     });
     resize.observe(el);
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();
+      host.style.removeProperty('--learn-dock-height');
     };
   }, []);
   const at = picking?.point ?? transport!.positionMs;

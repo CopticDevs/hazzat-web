@@ -3,8 +3,7 @@
   --surface: #fff;
   --dock: #f8f9fa;
   --hover: #e9ecef;
-  --dock-space: 120px;
-  padding-block-end: var(--dock-space);
+  --dock-space: var(--learn-dock-height, 120px);
   color: var(--ink);
   text-align: center;
 }
@@ -160,8 +159,15 @@
 .learn .inactive .laser {
   display: none;
 }
-.learn-dock,
-.learn-follow {
+/* Reserve space after the final navigation links, including when the mobile
+   footer opens and scrolls its own navigation into view. */
+.mainContainer .footer {
+  margin-block-end: var(--learn-dock-height, 0px);
+}
+.mainContainer .footer-nav {
+  scroll-margin-block-end: var(--learn-dock-height, 0px);
+}
+.learn-dock {
   position: fixed;
   bottom: 0;
   z-index: 30;
@@ -178,7 +184,13 @@
   overflow: auto;
 }
 .learn .learn-follow {
-  inset-inline-end: max(16px, calc(50vw - 480px));
+  /* Keep the floating action inside its hymn when scrolling to the footer. */
+  position: sticky;
+  display: block;
+  margin-inline-start: auto;
+  margin-block-start: -44px;
+  z-index: 3;
+  box-shadow: 0 -3px 16px #0001;
   bottom: calc(var(--dock-space) + 8px);
   color: var(--control);
 }
@@ -277,7 +289,7 @@
 }
 @media (max-width: 760px) {
   .learn {
-    --dock-space: 170px;
+    --dock-space: var(--learn-dock-height, 170px);
   }
   .learn-actions {
     flex-direction: column;
