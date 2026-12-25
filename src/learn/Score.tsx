@@ -5,7 +5,7 @@ import type { Transport } from '../../vendor/learning/clock';
 import type { Take } from '../../vendor/learning/practice';
 import type { Language, View } from '../../vendor/learning/model';
 import { useTheme } from '../Contexts/ThemeContext';
-import { readerColor, UserSettingsContext } from '../Contexts/UserSettingsContext';
+import { laserColor, readerColor, UserSettingsContext } from '../Contexts/UserSettingsContext';
 import type { Loop } from './media';
 import type { Words } from './labels';
 import { trackAnalyticsEvent } from '../analytics';
@@ -50,6 +50,15 @@ export default function Score({
   const { userSettings } = useContext(UserSettingsContext);
   const { contentFontColor, hazzatFontColor, englishFontSize, arabicFontSize } = userSettings;
   const size = take.doc.language === 'arabic' ? arabicFontSize : englishFontSize;
+  const { laser } = userSettings;
+  const color = laserColor(laser.color, theme === 'dark');
+  const pointer = useRef({ color, diameterCssPx: laser.size });
+  const accentRef = useRef('');
+  // Apply slider changes without rebuilding the score or interrupting playback.
+  useLayoutEffect(() => {
+    pointer.current = { color, diameterCssPx: laser.size };
+    reader.current?.setAppearance({ accent: accentRef.current, laser: pointer.current });
+  }, [color, laser.size, reader]);
   const range = useRef(loop);
   range.current = loop;
   useLayoutEffect(() => reader.current?.selectRange(loop?.start, loop?.end), [reader, loop]);
@@ -67,6 +76,7 @@ export default function Score({
         : dark
           ? scoreColors[hazzatFontColor]
           : hazzatFontColor;
+    accentRef.current = accent;
     setFollow(true);
     setWarning(false);
     let mounted: Reader | undefined;
@@ -80,7 +90,7 @@ export default function Score({
       viewport: node,
       signal: abort.signal,
       paragraphs: take.paragraphs[view]!,
-      appearance: { accent, laser: { color: '#ff1414', diameterCssPx: 11 } },
+      appearance: { accent, laser: pointer.current },
       translations,
       smartWrap: true,
       scoreFamily: take.doc.language === 'arabic' ? 'Hazzat Arabic' : 'Hazzat',
@@ -95,6 +105,7 @@ export default function Score({
           return;
         }
         reader.current = mounted = r;
+        r.setAppearance({ accent, laser: pointer.current });
         page.current = pageFollow(node, () => r.suspendFollow());
         // Wait until the sheet has height before positioning a newly opened hymn.
         if (firstRender.current) {
