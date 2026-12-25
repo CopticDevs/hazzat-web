@@ -1,0 +1,248 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Language, View } from '../../vendor/learning/model';
+import { preferredView } from '../../vendor/learning/discovery';
+import { timeline, views, type Take } from '../../vendor/learning/practice';
+import { planSwitch, type SwitchPlan } from '../../vendor/learning/switch';
+import type { mountReader } from '../../vendor/learning/renderer';
+import { readPreference, savePreference } from '../sitePreferences';
+import { trackAnalyticsEvent } from '../analytics';
+import type { Words } from './labels';
+import type { Entry } from './load';
+import { useMedia, type Loop } from './media';
+import Score from './Score';
+import Dock from './Dock';
+type Props = {
+  choices: Entry[];
+  entry: Entry;
+  recordingId: string | null;
+  requested: string | null;
+  active: boolean;
+  multiple: boolean;
+  languages: Language[];
+  words: Words;
+  rtl: boolean;
+  navigate: (entry: Entry, id: string, view: View) => void;
+};
+const none: Language[] = [];
+const preference = 'hazzat.learn.view';
+export function initial(take: Take) {
+  return preferredView(views(take), readPreference(preference) as View)!;
+}
+export type Picking = { first?: number; point?: number };
+export default function Player({
+  choices,
+  entry,
+  recordingId,
+  requested,
+  active,
+  multiple,
+  languages,
+  words: w,
+  rtl,
+  navigate,
+}: Props) {
+  const { takes, offer } = entry;
+  const take = takes.find((t) => t.doc.recordingId === recordingId) || takes[0];
+  const { doc } = take;
+  const available = views(take);
+  const view = available.find((v) => v === requested) || initial(take);
+  const track = useMemo(() => timeline(doc, [], rtl ? 'arabic' : 'english'), [doc, rtl]);
+  const reader = useRef<Awaited<ReturnType<typeof mountReader>>>();
+  const container = useRef<HTMLElement>(null);
+  const [translate, setTranslate] = useState(() => readPreference('hazzat.learn.translate') !== 'false');
+  const [offerSwitch, setOffer] = useState<{ next: Take; plan: Exclude<SwitchPlan, { kind: 'match' }> }>();
+  const [picking, setPicking] = useState<Picking>();
+  const media = useMedia(take, active);
+  const { transport, audio, ms, setLoop, loop, activate } = media;
+  useEffect(() => {
+    setPicking(undefined);
+    setOffer(undefined);
+    setLoop(undefined);
+  }, [take, active, setLoop]);
+  const duration = doc.audio.durationMs;
+  const index = track.index(ms);
+  const missing = index >= 0 && ms < track.passages[index].end && !track.covers(view, index);
+  function showScore() {
+    const score = container.current?.querySelector('.learn-score');
+    if (!score) return;
+    const rect = score.getBoundingClientRect();
+    if (
+      rect.top < 55 ||
+      rect.bottom >
+        window.innerHeight - (container.current?.querySelector('.learn-dock')?.clientHeight ?? 160)
+    )
+      score.scrollIntoView({ block: 'start' });
+  }
+  function choose(next: Entry, t: Take, v: View) {
+    navigate(next, t.doc.recordingId, v);
+  }
+  function changeRecording(next: Take, accepted?: number) {
+    const shared = available.filter((v) => views(next).includes(v));
+    const result = planSwitch(doc, next.doc, view, transport!.positionMs, shared);
+    if (accepted === undefined && result.kind !== 'match') {
+      setOffer({ next, plan: result });
+      return;
+    }
+    const position = accepted ?? (result.kind === 'match' ? result.timeMs : 0);
+    activate(next, position, !audio.paused);
+    choose(entry, next, view);
+    trackAnalyticsEvent('learn_switch', { recording_id: next.doc.recordingId });
+  }
+  function seek(position: number, end = position) {
+    const at = Math.min(duration, Math.max(0, position));
+    end = Math.min(duration, Math.max(0, end));
+    if (!active) choose(entry, take, view);
+    else if (!picking) showScore();
+    setOffer(undefined);
+    setLoop(undefined);
+    if (picking) {
+      audio.pause();
+      setPicking({ ...picking, point: picking.first === undefined ? at : end });
+    }
+    transport?.seek(at);
+    reader.current?.resumeFollow();
+  }
+  function repeat(l: Loop) {
+    showScore();
+    setLoop(l);
+    setPicking(undefined);
+    transport!.seek(l.start);
+    reader.current?.resumeFollow();
+    media.play(transport!);
+    trackAnalyticsEvent('learn_repeat', { view });
+  }
+  function toggle() {
+    if (!transport) return;
+    if (!audio.paused) {
+      audio.pause();
+      return;
+    }
+    if (!active) choose(entry, take, view);
+    if (
+      transport.positionMs >= duration - 1 ||
+      (audio.ended && transport.positionMs >= audio.duration * 1000)
+    )
+      seek(0);
+    if (picking) setPicking({ first: picking.first });
+    media.play(transport);
+    trackAnalyticsEvent('learn_play', { recording_id: doc.recordingId, view });
+    showScore();
+  }
+  const recordingName = (t: Take) => {
+    const name = w.name(t.doc.chanterName);
+    return takes.some((x) => x !== t && w.name(x.doc.chanterName) === name)
+      ? name + ' · ' + (t.doc.recordingName ? w.name(t.doc.recordingName) : w.number(takes.indexOf(t) + 1))
+      : name;
+  };
+  return (
+    <section ref={container} className={'learn-hymn' + (active ? '' : ' inactive')}>
+      <h2>{w.name(offer.title)}</h2>
+      {choices.length > 1 && (
+        <select
+          className="learn-title"
+          aria-label={w.learn}
+          value={offer.sessionId}
+          onChange={(e) => {
+            const choice = choices.find((c) => c.offer.sessionId === e.target.value)!;
+            choose(choice, choice.takes[0], initial(choice.takes[0]));
+          }}
+        >
+          {choices.map((c) => (
+            <option value={c.offer.sessionId} key={c.offer.sessionId}>
+              {choices.every((x) => w.name(x.offer.title) === w.name(c.offer.title))
+                ? w[c.offer.language]
+                : w.name(c.offer.title) + ' · ' + w[c.offer.language]}
+            </option>
+          ))}
+        </select>
+      )}
+      <div className="learn-voice">
+        {takes.length === 1 ? (
+          <bdi>{recordingName(take)}</bdi>
+        ) : (
+          <select
+            aria-label={w.recording}
+            value={doc.recordingId}
+            onChange={(e) => changeRecording(takes.find((t) => t.doc.recordingId === e.target.value)!)}
+          >
+            {takes.map((t) => (
+              <option key={t.doc.recordingId} value={t.doc.recordingId}>
+                {recordingName(t)}
+              </option>
+            ))}
+          </select>
+        )}
+        {choices.length === 1 && ' · ' + w[doc.language]}
+        {!active && <button onClick={toggle}>▶ {w.play}</button>}
+      </div>
+      <div className="learn-tabs">
+        {available.map((v) => (
+          <button
+            key={v}
+            aria-pressed={view === v}
+            onClick={() => {
+              savePreference(preference, v);
+              choose(entry, take, v);
+              trackAnalyticsEvent('learn_view', { view: v });
+            }}
+          >
+            {w[v]}
+          </button>
+        ))}
+      </div>
+      {view === 'text' && languages.length > 1 && (
+        <label className="learn-translations">
+          <input
+            type="checkbox"
+            checked={translate}
+            onChange={(e) => {
+              setTranslate(e.target.checked);
+              savePreference('hazzat.learn.translate', String(e.target.checked));
+            }}
+          />{' '}
+          {w.translations}
+        </label>
+      )}
+      {transport && (
+        <Score
+          {...{ take, view, transport, reader, active, loop }}
+          words={w}
+          onSeek={seek}
+          translations={translate ? languages : none}
+        />
+      )}
+      {active && transport && (
+        <Dock
+          key={doc.recordingId}
+          {...{ media, track, picking, setPicking, seek, repeat, toggle, duration, rtl }}
+          words={w}
+          title={multiple ? w.name(offer.title) : ''}
+          message={media.status ? w[media.status] : missing ? w.missing : ''}
+        >
+          {offerSwitch && (
+            <div className="learn-choice" role="status">
+              {offerSwitch.plan.kind === 'offer' ? (
+                <>
+                  <span>
+                    {w.skips} {offerSwitch.plan.passage.name && w.name(offerSwitch.plan.passage.name)}
+                  </span>
+                  <button
+                    onClick={() => {
+                      if (offerSwitch.plan.kind === 'offer')
+                        changeRecording(offerSwitch.next, offerSwitch.plan.timeMs);
+                    }}
+                  >
+                    {w[offerSwitch.plan.direction]}
+                  </button>
+                </>
+              ) : (
+                w.noMatch
+              )}
+              <button onClick={() => setOffer(undefined)}>{w.keep}</button>
+            </div>
+          )}
+        </Dock>
+      )}
+    </section>
+  );
+}
