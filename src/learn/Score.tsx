@@ -1,12 +1,13 @@
 import { pageFollow } from './pageFollow';
-import { useContext, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useContext, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { mountReader } from '../../vendor/learning/renderer';
 import type { Transport } from '../../vendor/learning/clock';
 import type { Take } from '../../vendor/learning/practice';
 import type { Language, View } from '../../vendor/learning/model';
 import { useTheme } from '../Contexts/ThemeContext';
 import { laserColor, readerColor, UserSettingsContext } from '../Contexts/UserSettingsContext';
-import type { Loop } from './media';
+import { previewRange } from './previewRange';
+import { selectionCues, type Edge } from './selection';
 import type { Words } from './labels';
 import { trackAnalyticsEvent } from '../analytics';
 type Reader = Awaited<ReturnType<typeof mountReader>>;
@@ -17,7 +18,9 @@ type Props = {
   translations: Language[];
   words: Words;
   reader: MutableRefObject<Reader | undefined>;
-  loop?: Loop;
+  range?: Edge;
+  picking: boolean;
+  complete: boolean;
   onSeek: (start: number, end: number) => void;
   ms: number;
 };
@@ -28,13 +31,15 @@ export default function Score({
   translations,
   words,
   reader,
-  loop,
+  range: selected,
+  picking,
+  complete,
   onSeek,
   ms,
 }: Props) {
+  const keyboardHelp = useId();
   const viewport = useRef<HTMLDivElement>(null);
   const seek = useRef(onSeek);
-  seek.current = onSeek;
   const [follow, setFollow] = useState(true);
   const page = useRef<ReturnType<typeof pageFollow>>();
   const firstRender = useRef(true);
@@ -59,9 +64,36 @@ export default function Score({
     pointer.current = { color, diameterCssPx: laser.size };
     reader.current?.setAppearance({ accent: accentRef.current, laser: pointer.current });
   }, [color, laser.size, reader]);
-  const range = useRef(loop);
-  range.current = loop;
-  useLayoutEffect(() => reader.current?.selectRange(loop?.start, loop?.end), [reader, loop]);
+  const targets = useMemo(() => {
+    if (!picking) return [];
+    const times = new Map(take.doc.boundaries.map(b => [b.id, b.timeMs]));
+    return selectionCues(take.doc.mappings.filter(m => m.format === view)
+      .map(m => ({
+        id: m.id, start: times.get(m.start)!, end: times.get(m.end)!,
+        ...(m.target.kind === 'stroke' ? { group: m.target.group, stroke: m.target.stroke } : {}),
+      }))
+      .sort((a, b) => a.start - b.start));
+  }, [picking, take, view]);
+  seek.current = (start, end) => {
+    const unit = targets.find(t => t.start <= start && t.end >= end);
+    onSeek(unit?.start ?? start, unit?.end ?? end);
+  };
+  const cursor = useRef(-1);
+  const [activeReader, setActiveReader] = useState<Reader>();
+  useLayoutEffect(() => {
+    if (picking) viewport.current?.focus({ preventScroll: true });
+  }, [picking]);
+  useLayoutEffect(() => {
+    if (!activeReader || reader.current !== activeReader) return;
+    activeReader.selectTarget();
+    cursor.current = selected ? targets.findIndex(t => t.end === selected.end) : -1;
+    if (!picking) {
+      activeReader.selectRange(selected?.start, selected?.end);
+      return;
+    }
+    activeReader.selectRange();
+    return previewRange(viewport.current!, activeReader, targets, selected, complete);
+  }, [activeReader, reader, selected, targets, picking, complete, view]);
   useLayoutEffect(() => {
     const abort = new AbortController();
     const node = viewport.current!;
@@ -113,7 +145,7 @@ export default function Score({
           node.closest('.learn-hymn')?.scrollIntoView({ block: 'start' });
         }
         if (transport.positionMs > 0) page.current.reveal(true);
-        r.selectRange(range.current?.start, range.current?.end);
+        setActiveReader(r);
       })
       .catch(warn);
     return () => {
@@ -129,16 +161,34 @@ export default function Score({
   }, [warning, view]);
   return (
     <>
+      {picking && <span hidden id={keyboardHelp}>{words.keyboard}</span>}
       {warning && <p role="status">{words.score}</p>}
       <div
-        className="learn-score"
+        className={picking ? "learn-score selecting" : "learn-score"}
         tabIndex={0}
         aria-label={words[view]}
         role="region"
+        aria-describedby={picking ? keyboardHelp : undefined}
+        onKeyDown={event => {
+          if (!targets.length || !reader.current) return;
+          const forward = take.doc.language === 'arabic' ? 'ArrowLeft' : 'ArrowRight';
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            const next = cursor.current < 0 ? targets.findIndex(t => t.end > ms)
+              : cursor.current + (event.key === forward ? 1 : -1);
+            cursor.current = Math.max(0, Math.min(next, targets.length - 1));
+            reader.current.selectTarget(targets[cursor.current].ids[0]);
+            viewport.current?.querySelector('.target-selection')?.scrollIntoView({ block: 'center' });
+          } else if (event.key === 'Enter' && targets[cursor.current]) {
+            event.preventDefault();
+            const target = targets[cursor.current];
+            seek.current(target.start, target.end);
+          }
+        }}
         ref={viewport}
         style={{ fontSize: size, color: readerColor(contentFontColor) }}
       />
-      {!follow && ms > 0 && (
+      {!picking && !follow && ms > 0 && (
         <button
           className="learn-follow"
           onClick={() => {

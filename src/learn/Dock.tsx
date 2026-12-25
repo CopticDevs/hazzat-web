@@ -1,16 +1,14 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPause, faPlay, faBackwardStep, faRepeat, faListUl } from '@fortawesome/free-solid-svg-icons';
+import { faPause, faPlay, faBackwardStep, faListUl } from '@fortawesome/free-solid-svg-icons';
 import { speeds, type timeline } from '../../vendor/learning/practice';
-import type { Language } from '../../vendor/learning/model';
 import type { Words } from './labels';
-import type { Picking } from './Player';
+import type { Picking } from './selection';
 import type { useMedia, Loop } from './media';
 import { trackAnalyticsEvent } from '../analytics';
 
 type Props = {
   words: Words;
-  language: Language;
   duration: number;
   media: ReturnType<typeof useMedia>;
   track: ReturnType<typeof timeline>;
@@ -42,7 +40,6 @@ function Skip({ words, forward = false }: { words: Words; forward?: boolean }) {
 }
 export default function Dock({
   words: w,
-  language,
   duration,
   media,
   track,
@@ -55,9 +52,6 @@ export default function Dock({
   message,
   children,
 }: Props) {
-  // Playback follows the sung language. Labels and numbers still come from the interface.
-  const rtl = language === 'arabic';
-  const direction = rtl ? 'rtl' : 'ltr';
   const { ms, playing, transport, loop, setLoop } = media;
   const [menu, setMenu] = useState(false);
   const dock = useRef<HTMLDivElement>(null);
@@ -79,18 +73,43 @@ export default function Dock({
       host.style.removeProperty('--learn-dock-height');
     };
   }, []);
-  const at = picking?.point ?? transport!.positionMs;
-  const first = picking?.first;
+  const range = picking?.range;
+  useEffect(() => {
+    if (!picking) return;
+    function cancel(event: KeyboardEvent) {
+      if (event.key === 'Escape') setPicking();
+    }
+    document.addEventListener('keydown', cancel);
+    return () => document.removeEventListener('keydown', cancel);
+  }, [picking, setPicking]);
   function custom() {
     transport!.pause();
     setPicking({});
     setMenu(false);
   }
+  if (picking) return (
+    <div ref={dock} className="learn-dock learn-picking" dir="ltr" role="region" aria-label={w.repeat}>
+      <div role="status">
+        {!range ? w.pickStart : !picking.complete ? w.pickEnd : (
+          <bdi dir="ltr">{w.rangeTime(range.start, range.end)}</bdi>
+        )}
+      </div>
+      <div className="learn-practice">
+        {range && <button onClick={() => setPicking({})}>{w.change}</button>}
+        <button onClick={() => setPicking()}>{w.cancel}</button>
+        {range && picking.complete && (
+          <button className="learn-confirm" onClick={() => repeat({
+            ...range, name: w.rangeTime(range.start, range.end),
+          })}>{w.confirm}</button>
+        )}
+      </div>
+    </div>
+  );
   return (
     <div
       ref={dock}
       className="learn-dock"
-      dir={direction}
+      dir="ltr"
       role="region"
       aria-label={w.recording}
       onKeyDown={(e) => {
@@ -114,7 +133,7 @@ export default function Dock({
             >
               {range.name}{' '}
               <bdi>
-                {w.time(range.start)} – {w.time(range.end)}
+                {w.rangeTime(range.start, range.end)}
               </bdi>
             </button>
           ))}
@@ -122,35 +141,31 @@ export default function Dock({
       )}
       {title && <div className="learn-now">{title}</div>}
       {message && <div role="status">{message}</div>}
-      <div className="learn-time" dir={direction}>
+      <div className="learn-time" dir="ltr">
         <bdi dir="ltr">{w.time(ms)}</bdi>
         <input
           type="range"
           aria-label={w.seek}
           aria-valuetext={w.time(ms)}
-          dir={direction}
+          dir="ltr"
           min="0"
           max={duration}
           value={Math.round(ms)}
           onChange={(e) => seek(+e.target.value)}
           style={{
             backgroundImage:
-              'linear-gradient(to ' +
-              (rtl ? 'left' : 'right') +
-              ',var(--control) ' +
-              (ms / duration) * 100 +
-              '%,var(--rule) 0)',
+              `linear-gradient(to right,var(--control) ${(ms / duration) * 100}%,var(--rule) 0)`,
           }}
         />
         <bdi dir="ltr">{w.time(duration)}</bdi>
       </div>
-      <div className="learn-actions" dir={direction}>
+      <div className="learn-actions" dir="ltr">
         <div className="learn-transport">
           <button aria-label={w.restart} title={w.restart} onClick={() => seek(0)}>
-            <FontAwesomeIcon icon={faBackwardStep} flip={rtl ? 'horizontal' : undefined} />
+            <FontAwesomeIcon icon={faBackwardStep} />
           </button>
           <button aria-label={w.back} title={w.back} onClick={() => seek(transport!.positionMs - 5000)}>
-            <Skip forward={rtl} words={w} />
+            <Skip words={w} />
           </button>
           <button
             className="learn-play"
@@ -158,80 +173,72 @@ export default function Dock({
             title={playing ? w.pause : w.play}
             onClick={toggle}
           >
-            <FontAwesomeIcon
-              icon={playing ? faPause : faPlay}
-              flip={rtl && !playing ? 'horizontal' : undefined}
-            />
+            <FontAwesomeIcon icon={playing ? faPause : faPlay} />
           </button>
           <button aria-label={w.forward} title={w.forward} onClick={() => seek(transport!.positionMs + 5000)}>
-            <Skip forward={!rtl} words={w} />
+            <Skip forward words={w} />
           </button>
         </div>
-        {picking ? (
-          <div className="learn-practice">
-            <span>{first === undefined ? w.pickStart : w.pickEnd + ' ' + w.time(first)}</span>
-            {first !== undefined && <button onClick={() => setPicking({})}>{w.change}</button>}
-            <button
-              disabled={first === undefined ? at >= duration : at <= first}
-              onClick={() => {
-                transport!.pause();
-                if (first === undefined) setPicking({ first: at });
-                else repeat({ start: first, end: at, name: w.time(first) + ' – ' + w.time(at) });
-              }}
-            >
-              {first === undefined ? w.start : w.end} · {w.time(at)}
-            </button>
-            <button onClick={() => setPicking()}>{w.cancel}</button>
-          </div>
-        ) : (
-          <div className="learn-practice learn-shortcuts">
-            <select aria-label={w.rate} value={media.rate} onChange={(e) => media.speed(+e.target.value)}>
-              {speeds.map((s) => (
-                <option key={s} value={s}>
-                  {w.number(s)}×
+        <div className="learn-practice learn-shortcuts">
+          <select aria-label={w.rate} value={media.rate} onChange={(e) => media.speed(+e.target.value)}>
+            {speeds.map((s) => (
+              <option key={s} value={s}>
+                {w.number(s)}×
+              </option>
+            ))}
+          </select>
+          {!!track.spots.length && (
+            <span className="learn-jump-wrap">
+              <FontAwesomeIcon icon={faListUl} />
+              <select
+                className="learn-jump"
+                aria-label={w.jump}
+                value=""
+                onChange={(e) => {
+                  const spot = track.spots[+e.target.value];
+                  seek(spot.ms);
+                  setMenu(false);
+                  trackAnalyticsEvent('learn_jump', { kind: spot.type });
+                }}
+              >
+                <option value="" disabled>
+                  {w.jump}
                 </option>
-              ))}
-            </select>
-            {!!track.spots.length && (
-              <span className="learn-jump-wrap">
-                <FontAwesomeIcon icon={faListUl} />
-                <select
-                  className="learn-jump"
-                  aria-label={w.jump}
-                  value=""
-                  onChange={(e) => {
-                    const spot = track.spots[+e.target.value];
-                    seek(spot.ms);
-                    setMenu(false);
-                    trackAnalyticsEvent('learn_jump', { kind: spot.type });
-                  }}
-                >
-                  <option value="" disabled>
-                    {w.jump}
+                {track.spots.map((s, i) => (
+                  <option value={i} key={s.id}>
+                    {s.label} · {w.time(s.ms)}
                   </option>
-                  {track.spots.map((s, i) => (
-                    <option value={i} key={s.id}>
-                      {s.label} · {w.time(s.ms)}
-                    </option>
-                  ))}
-                </select>
-              </span>
-            )}
-            <button
-              aria-label={loop ? w.stop : w.repeat}
-              aria-expanded={menu}
-              aria-pressed={!!loop}
-              title={loop?.name || w.repeat}
-              onClick={() => {
-                if (loop) setLoop(undefined);
-                else if (track.fromSpots.length) setMenu(!menu);
-                else custom();
-              }}
-            >
-              <FontAwesomeIcon icon={faRepeat} /> <span>{loop ? w.stop : w.repeat}</span>
-            </button>
-          </div>
-        )}
+                ))}
+              </select>
+            </span>
+          )}
+          <button
+            aria-label={loop ? w.stop : w.repeat}
+            aria-expanded={menu}
+            aria-pressed={!!loop}
+            className="learn-practice-button"
+            title={loop ? w.stop + ' · ' + loop.name : w.repeat}
+            onClick={() => {
+              if (loop) setLoop(undefined);
+              else if (track.fromSpots.length) setMenu(!menu);
+              else custom();
+            }}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M6 4H2v16h4M18 4h4v16h-4" fill="none" stroke="currentColor" strokeWidth="2.2" />
+              {loop ? (
+                <rect x="7" y="7" width="10" height="10" rx="1.5" />
+              ) : (
+                <>
+                  <circle cx="7" cy="12" r="1.5" />
+                  <circle cx="12" cy="12" r="1.5" />
+                  <circle cx="17" cy="12" r="1.5" />
+                </>
+              )}
+            </svg>
+            <span>{loop ? w.stop : w.repeat}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

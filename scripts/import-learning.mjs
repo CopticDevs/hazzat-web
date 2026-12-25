@@ -35,6 +35,9 @@ for (const file of files)
     readFileSync(resolve(base, 'src', file + '.ts'), 'utf8')
       // Website module resolution (including Jest) uses extensionless TS imports.
       .replace(/from '(\.\/\w+)\.js'/g, "from '$1'")
+      // Give the website repeat picker access to the same traces as the laser.
+      .replace('    setAppearance, reflow, selectTarget,',
+        '    setAppearance, reflow, selectTarget,\n    selectionTarget: (id: string) => targets.get(id),')
       // TypeScript 4.9's DOM types predate ScrollBehavior.instant.
       .replace("'instant':'smooth'", "'instant' as ScrollBehavior:'smooth'"),
   );

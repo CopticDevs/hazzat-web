@@ -1,6 +1,8 @@
 # Learn on the website
 
-Append `/learn` to a hymn or service URL. The service view lists hymns in service order. Select a title to expand its score and stop the previous recording. Collapse the open hymn to pause and return to the list. The page scrolls as a whole in both service and individual hymn views. Session, recording and view are addressable in the query string. A service link can also identify the hymn. No playback position is saved or shared.
+Append `/learn` to a hymn or service URL. The service view lists hymns in service order. Select a title to expand its score and stop the previous recording. Collapse the open hymn to pause and return to the list. The page scrolls as a whole in both service and individual hymn views. The path identifies the view, variation and recording. A service link can also identify the hymn. No playback position is saved or shared.
+
+Choose **Practice section → Select a part of the hymn** to pause and select two Hazzat groups or text syllables. Both endpoints are included. Select the same unit twice to loop it alone. A third tap begins a new selection. With the score focused, use the left and right arrows and Enter to choose each endpoint. **Repeat selection** starts playback. **Cancel** or Escape leaves the playback position unchanged.
 
 The normal v6 provider reads the optional learning index only when a service advertises learning. Sessions and playback documents are loaded on entering Learn. The release controls order, title, chanter, eligible recordings and allowed formats. The client also checks placement bindings, playback digest, audio identity and sung-language source hashes. The audio streams from the immutable public asset path. A missing index leaves the ordinary formats available.
 
@@ -15,4 +17,4 @@ Run `npm run lint`, `npm run build`, `npm run test-tooling` and `npm test -- --r
 - Switch notation while playing and during an uncovered passage. Verify that Text can resume tracking without restarting audio.
 - Try two chanters on shared and missing passages. Test both choices in the missing passage prompt.
 - Check the speed, manual and automatic jump spots, named and custom loops, stacked notes, wrap fades and resuming follow after a manual scroll.
-- Check narrow and wide text translations, dark mode, Arabic time and slider direction, and playback after a paused seek on iPhone Safari.
+- Check narrow and wide text translations, dark mode, Arabic numerals and left-to-right controls and seeking in every language, and playback after a paused seek on iPhone Safari.
