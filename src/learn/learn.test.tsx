@@ -2,7 +2,7 @@ import { motion } from '../../vendor/learning/motion';
 import { preferredView } from '../../vendor/learning/discovery';
 import { createHash, webcrypto } from 'node:crypto';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import type { Playback } from '../../vendor/learning/model';
 import { timeline, views } from '../../vendor/learning/practice';
 import { planSwitch } from '../../vendor/learning/switch';
@@ -21,8 +21,8 @@ jest.mock('./Score', () => () => <div role="region" aria-label="Notation" />);
 jest.mock('./Dock', () => () => <div role="region" aria-label="Practice" />);
 
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
-const clip = { id: 'r', formats: ['text'] };
-const offer = { sessionId: 's', title: { en: 'Today' }, language: 'coptic', recordings: [clip] };
+const clip = { id: 'r', slug: 'voice', formats: ['text'] };
+const offer = { sessionId: 's', slug: 'lesson', title: { en: 'Today' }, language: 'coptic', recordings: [clip] };
 const root = '/v6/releases/test/learning/';
 const audio = 'v6/audio/clip.m4a';
 const metadata = { durationMs: 1000, sha256: hash('audio') };
@@ -268,6 +268,11 @@ test('offers the common passage instead of jumping without confirmation', () => 
   expect(planSwitch(other, doc, 'text', 100)).toMatchObject({ kind: 'offer', direction: 'next', timeMs: 0 });
 });
 
+function Address() {
+  const { pathname, search } = useLocation();
+  return <output>{pathname + search}</output>;
+}
+
 test('a service opens one hymn at a time and can return to the collapsed list', async () => {
   const pause = jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   const load = jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
@@ -277,14 +282,18 @@ test('a service opens one hymn at a time and can return to the collapsed list', 
     const first = { ...hymn(), displayName: 'First hymn' };
     const second = { ...hymn(), id: 'other', displayName: 'Second hymn' };
     const { unmount } = render(
-      <MemoryRouter>
-        <Learn hymns={[first, second]} />
+      <MemoryRouter initialEntries={['/learn']}>
+        <Routes>
+          <Route path="/learn/:notation?/:sessionSlug?/:recordingSlug?" element={<Learn hymns={[first, second]} />} />
+        </Routes>
+        <Address />
       </MemoryRouter>,
     );
     expect(await screen.findByRole('button', { name: 'First hymn', expanded: true })).toBeVisible();
     expect(screen.getAllByRole('region', { name: 'Notation' })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /Second hymn/, expanded: false }));
     expect(await screen.findByRole('button', { name: 'Second hymn', expanded: true })).toBeVisible();
+    expect(await screen.findByText('/learn/text/lesson/voice?hymn=other')).toBeVisible();
     expect(screen.getByRole('button', { name: /First hymn/, expanded: false })).toBeVisible();
     expect(screen.getAllByRole('region', { name: 'Notation' })).toHaveLength(1);
     expect(screen.getAllByRole('region', { name: 'Practice' })).toHaveLength(1);
@@ -304,4 +313,31 @@ it('keeps the pitch change before nijom on the first of three vertical notes', (
   expect(line.score).toMatchObject([
     { glyphs: [{ code: 'p', mark: '+' }, { code: 'o' }, { code: 'o' }] },
   ]);
+});
+
+test('a direct recording link selects by slug and never substitutes an unavailable recording', async () => {
+  const pause = jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const load = jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  const hymns = [hymn()];
+  const path = '/hymns/h/learn';
+  const open = (voice: string) => render(
+    <MemoryRouter initialEntries={[path + '/text/lesson/' + voice]}>
+      <Routes>
+        <Route path="/hymns/:hymnId/learn/:notation?/:sessionSlug?/:recordingSlug?" element={<Learn hymns={hymns} />} />
+      </Routes>
+      <Address />
+    </MemoryRouter>,
+  );
+  try {
+    const { unmount } = open('voice');
+    expect(await screen.findByRole('region', { name: 'Notation' })).toBeVisible();
+    expect(screen.getByText(path + '/text/lesson/voice')).toBeVisible();
+    unmount();
+    open('gone');
+    expect(await screen.findByText('Show available recordings')).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Notation' })).toBeNull();
+  } finally {
+    pause.mockRestore();
+    load.mockRestore();
+  }
 });
