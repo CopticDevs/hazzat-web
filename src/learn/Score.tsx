@@ -127,7 +127,7 @@ export default function Score({
         ref={viewport}
         style={{ fontSize: size, color: readerColor(contentFontColor) }}
       />
-      {!follow && (
+      {!follow && ms > 0 && (
         <button
           className="learn-follow"
           onClick={() => {

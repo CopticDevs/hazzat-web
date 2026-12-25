@@ -17,7 +17,9 @@ export function pageFollow(score: HTMLElement, suspend: () => void) {
     window.scrollBy({
       top: y - top - (bottom - top) * 0.35,
       behavior:
-        immediate || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        immediate || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? ('instant' as ScrollBehavior)
+          : 'smooth',
     });
   }
   function manual(event: Event) {

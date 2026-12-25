@@ -233,6 +233,10 @@
   max-height: 60vh;
   overflow: auto;
 }
+/* The renderer hides the laser during gaps and unrecorded notation. */
+.learn-score:not(:has(.laser:not([hidden]))) + .learn-follow {
+  display: none;
+}
 .learn .learn-follow {
   /* Keep the floating action inside its hymn when scrolling to the footer. */
   position: sticky;
