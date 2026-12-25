@@ -4,6 +4,7 @@ import { IFormatInfo } from "./IFormatInfo";
  * Hymn Info
  */
 export interface IHymnInfo {
+    learning?: import("../../../learn/discovery").Discovery;
     id: string;
     name: string;
     nameAr?: string; // Arabic name (optional)

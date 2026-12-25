@@ -1,3 +1,4 @@
+import { useEligible } from "../learn/useEligible";
 import { faListUl } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export default function HymnNavigation({ hymns, hymnId, formatId, servicePath, serviceName, seasonName }: Props) {
+    const eligible = useEligible();
     const [open, setOpen] = useState(false);
     const root = useRef<HTMLDivElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
@@ -86,6 +88,7 @@ export default function HymnNavigation({ hymns, hymnId, formatId, servicePath, s
     }, [open, close]);
 
     function destination(hymn: IHymnInfo) {
+        if (formatId === "learn" && eligible(hymn)) return `${servicePath}/hymns/${hymn.id}/learn`;
         const formats = getFormatLinks(Object.fromEntries((hymn.formats ?? []).map(format =>
             [format.id, `${servicePath}/hymns/${hymn.id}/formats/${format.id}`])));
         return formats.find(format => format.id === formatId)?.navLink ?? formats[0]?.navLink;

@@ -5,6 +5,7 @@ import { useLocation, useNavigationType } from "react-router-dom";
 export default function RouteScroll() {
     const { key, pathname, hash, state } = useLocation();
     const action = useNavigationType();
+    const lastPath = useRef<string>();
     const positions = useRef(new Map<string, number>());
     useEffect(() => {
         const restoration = window.history.scrollRestoration;
@@ -12,7 +13,9 @@ export default function RouteScroll() {
         return () => { window.history.scrollRestoration = restoration; };
     }, []);
     useEffect(() => {
-        if (hash) return;
+        const sameReader = lastPath.current === pathname && pathname.endsWith('/learn');
+        lastPath.current = pathname;
+        if (hash || sameReader) return;
         const returning = action === "POP" && positions.current.has(key);
         const focusHymnHeading = action === "PUSH" && state?.focusHymnHeading === true;
         const target = returning ? positions.current.get(key)! : 0;

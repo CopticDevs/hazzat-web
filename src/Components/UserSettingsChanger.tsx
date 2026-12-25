@@ -4,7 +4,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useContext, useState } from "react";
 import { Button, Modal } from "react-bootstrap";
 import { AppSettings } from "../AppSettings";
-import { readerColor, UserSettingsContext } from "../Contexts/UserSettingsContext";
+import { useTheme } from "../Contexts/ThemeContext";
+import { laserColors, laserColor, laserSizes, readerColor, UserSettingsContext } from "../Contexts/UserSettingsContext";
 import { LanguageContext } from "../LanguageContext";
 import { strings } from "../l8n";
 import "./UserSettingsChanger.css";
@@ -12,8 +13,11 @@ import ContentLanguageChoices from "./ContentLanguageChoices";
 
 export default function UserSettingsChanger() {
     const { languageProperties } = useContext(LanguageContext);
-    const { userSettings, setHazzatFontColor, setContentFontColor, setContentFontSize, setContentLanguages } = useContext(UserSettingsContext);
+    const { userSettings, setLaser, setHazzatFontColor, setContentFontColor, setContentFontSize, setContentLanguages } = useContext(UserSettingsContext);
     const [expanded, setExpanded] = useState(false);
+    const dark = useTheme().theme === "dark";
+    const { laser } = userSettings;
+    const pointerSize = laser.size.toLocaleString(languageProperties.isRtl ? "ar-EG" : "en") + " " + strings.pixelUnit;
     const size = parseFloat(userSettings.englishFontSize) || 18;
     const options = [{ value: "BLACK", label: strings.black }, { value: "MAROON", label: strings.maroon }, { value: "NAVY", label: strings.navy }];
     const sampleStyle = { '--english-font-size': userSettings.englishFontSize, '--content-font-color': readerColor(userSettings.contentFontColor), '--hazzat-font-color': readerColor(userSettings.hazzatFontColor) } as React.CSSProperties;
@@ -43,6 +47,25 @@ export default function UserSettingsChanger() {
                         </label>)}
                     </div>
                 </fieldset>)}
+                <fieldset className="reader-laser">
+                    <legend>{strings.laserPointer}</legend>
+                    <div className="reader-colors">
+                        {laserColors.map(color => <label className="reader-color" key={color}>
+                            <input type="radio" name="reader-laser-color" value={color} checked={laser.color === color} onChange={() => setLaser({ color })} />
+                            <span className="reader-color-swatch" style={{ backgroundColor: laserColor(color, dark) }} aria-hidden="true" />
+                            <span>{color === "neutral" ? (dark ? strings.white : strings.black) : strings[color]}</span>
+                        </label>)}
+                    </div>
+                    <label className="reader-pointer-size">
+                        <span>{strings.pointerSize}</span>
+                        <input type="range" min={laserSizes.min} max={laserSizes.max} step={1} value={laser.size}
+                            aria-label={strings.pointerSize} aria-valuetext={pointerSize} dir={languageProperties.isRtl ? "rtl" : "ltr"}
+                            onChange={event => setLaser({ size: event.target.valueAsNumber })} />
+                        <span>{pointerSize}</span>
+                        <span className="reader-pointer-sample" aria-hidden="true"
+                            style={{ width: laser.size, height: laser.size, backgroundColor: laserColor(laser.color, dark) }} />
+                    </label>
+                </fieldset>
             </Modal.Body>
         </Modal>
     </>;

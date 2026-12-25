@@ -7,6 +7,7 @@ export function createContentPaths(releaseId?: string) {
     const prefix = releaseId ? "/v6/releases/" + safeContentId(releaseId) : "/v5";
     const contentPath = (path: string) => prefix + "/" + path;
     return {
+        learning: () => contentPath("learning/"),
         searchIndex: () => contentPath("metadata/search-index.json"),
         seasons: () => contentPath("metadata/seasons.json"),
         seasonsArabic: () => contentPath("metadata/seasons.ar.json"),
