@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { learnLink, readerBase, resolveLink } from './links';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { LanguageContext } from '../LanguageContext';
 import { EnvironmentContext } from '../Contexts/Environment/EnvironmentContext';
 import { UserSettingsContext } from '../Contexts/UserSettingsContext';
@@ -28,7 +29,11 @@ export default function Learn({ hymns }: { hymns: IHymnInfo[] }) {
     [contentLanguages],
   );
   const page = useRef<HTMLDivElement>(null);
-  const [params, setParams] = useSearchParams();
+  const { pathname, search } = useLocation();
+  const route = useNavigate();
+  const { notation, sessionSlug, recordingSlug, hymnId } = useParams();
+  const base = readerBase(pathname);
+  const hymn = hymnId ?? new URLSearchParams(search).get('hymn');
   const [entries, setEntries] = useState<Entry[]>();
   const [collapsed, setCollapsed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -43,12 +48,9 @@ export default function Learn({ hymns }: { hymns: IHymnInfo[] }) {
     });
     return () => abort.abort();
   }, [hymns, languages, cloudFrontUrl, retry]);
-  const selected =
-    entries?.find(
-      (e) =>
-        e.offer.sessionId === params.get('session') &&
-        (!params.has('hymn') || e.hymn.id === params.get('hymn')),
-    ) ?? entries?.[0];
+  const resolved = entries && resolveLink(entries, hymn, sessionSlug, recordingSlug);
+  const selected = resolved?.entry;
+  const take = resolved?.take;
   const multiple = !!entries?.some((e) => e.hymn !== selected?.hymn);
   const selectedId = selected?.hymn.id;
   useEffect(() => {
@@ -58,20 +60,20 @@ export default function Learn({ hymns }: { hymns: IHymnInfo[] }) {
     if (!current) return;
     if (multiple) current.querySelector<HTMLElement>('.learn-summary')?.focus({ preventScroll: true });
   }, [selectedId, multiple]);
-  // Keep a shareable, stable initial view even when a later choice changes the preference.
+  const canonical = selected && take && learnLink(base, search, selected, take.doc.recordingId,
+    views(take).find((v) => v === notation) ?? initial(take), !hymnId);
   useEffect(() => {
-    if (!selected) return;
-    const take =
-      selected.takes.find((t) => t.doc.recordingId === params.get('recording')) ?? selected.takes[0];
-    const view = views(take).find((v) => v === params.get('view')) ?? initial(take);
-    const next = selection(params, selected, take.doc.recordingId, view, multiple);
-    if (next.toString() !== params.toString()) setParams(next, { replace: true });
-  }, [selected, params, setParams, multiple]);
+    if (canonical && canonical !== pathname + search) route(canonical, { replace: true });
+  }, [canonical, pathname, search, route]);
   function navigate(entry: Entry, recording: string, view: View) {
-    const next = selection(params, entry, recording, view, multiple);
-    if (next.toString() !== params.toString()) setParams(next);
+    const next = learnLink(base, search, entry, recording, view, !hymnId);
+    if (next !== pathname + search) route(next);
   }
   if (!entries) return <LoadingSpinner />;
+  if (!selected && entries.length)
+    return <p role="status">{words.missingLink}{' '}
+      <button className="reader-tool" onClick={() => route(base, { replace: true })}>{words.browse}</button>
+    </p>;
   if (!selected)
     return (
       <p role="status">
@@ -126,8 +128,8 @@ export default function Learn({ hymns }: { hymns: IHymnInfo[] }) {
             collapsed={multiple && collapsed}
             onToggle={() => setCollapsed((value) => !value)}
             multiple={multiple}
-            recordingId={params.get('recording')}
-            requested={params.get('view')}
+            recordingId={take?.doc.recordingId ?? null}
+            requested={notation ?? null}
             navigate={navigate}
             languages={languages}
             words={words}
@@ -137,14 +139,4 @@ export default function Learn({ hymns }: { hymns: IHymnInfo[] }) {
       })}
     </div>
   );
-}
-
-function selection(params: URLSearchParams, entry: Entry, recording: string, view: View, multiple: boolean) {
-  const next = new URLSearchParams(params);
-  if (multiple) next.set('hymn', entry.hymn.id);
-  else next.delete('hymn');
-  next.set('session', entry.offer.sessionId);
-  next.set('recording', recording);
-  next.set('view', view);
-  return next;
 }
