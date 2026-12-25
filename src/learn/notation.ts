@@ -6,6 +6,7 @@ import type { Group, Paragraph } from '../../vendor/learning/renderer';
 // Spaces between repeated wave columns extend the same group.
 const special: Record<string, number> = {
   'xS S': 3,
+  xSxS: 3,
   Ad: 1,
   ASf: 2,
   'S S': 1,
@@ -105,9 +106,12 @@ export function notation(value: string, format: 'horizontal' | 'vertical', arabi
       : [raw.slice(pitch.length)];
     const glyphs = codes.map((item) => {
       const code = vertical ? item.replace(/[+-]$/, '') : item;
-      const vibrated = Array.from({ length: vertical ? 1 : count }, () =>
-        vertical ? /[IOP><؛]/.test(code) : /[ASDFGىرؤءئ]/.test(code),
-      );
+      // In xSxS the wave sits above two straight strokes (vertical ppP).
+      const vibrated = Array.from({ length: vertical ? 1 : count }, (_, index) => {
+        if (vertical) return /[IOP><؛]/.test(code);
+        if (code === 'xSxS') return index === 2;
+        return /[ASDFGىرؤءئ]/.test(code);
+      });
       return { code, mark: item.slice(code.length), vibrated };
     });
     const list = groups.get(span) ?? [];
