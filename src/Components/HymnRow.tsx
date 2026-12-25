@@ -1,3 +1,4 @@
+import { useEligible } from "../learn/useEligible";
 import React, { useEffect, useRef, useState } from "react";
 import { IHymnInfo } from "../Providers/HymnsDataProvider/Models/IHymnInfo";
 import { StringMap } from "../Types/StringMap";
@@ -18,6 +19,7 @@ interface IProps {
 }
 
 function HymnRow(props: IProps) {
+    const eligible = useEligible();
     const [formatsMap, setFormatsMap] = useState<StringMap<string | undefined>>({});
     const [hymnFormatLink, setHymnFormatLink] = useState<string | undefined>(undefined);
     const [activeFormatId, setActiveFormatId] = useState<string | undefined>(props.selectedFormatId);
@@ -42,6 +44,7 @@ function HymnRow(props: IProps) {
             }
         });
 
+        if (eligible(hymn)) resultFormatsMap.learn = `/seasons/${seasonId}/services/${serviceId}/hymns/${hymn.id}/learn`;
         const initialFormatLink = resultFormatsMap["1"]
             || resultFormatsMap["2"]
             || resultFormatsMap["3"]
@@ -64,7 +67,7 @@ function HymnRow(props: IProps) {
         return () => {
             isMounted.current = false;
         };
-    }, [hymn, seasonId, serviceId, handleFoundFormat, activeFormatId]);
+    }, [hymn, seasonId, serviceId, handleFoundFormat, activeFormatId, eligible]);
 
     // Update active format when selectedFormatId changes
     useEffect(() => {

@@ -42,8 +42,8 @@ async function openBuilder(settings?: React.ContextType<typeof UserSettingsConte
 
 describe("booklet builder", () => {
     it("starts with website languages and lets booklet overrides change availability without changing preferences", async () => {
-        const settings = { userSettings: { contentFontColor: "NAVY", hazzatFontColor: "MAROON", englishFontSize: "18px", arabicFontSize: "22px", contentLanguages: [ContentLanguage.English] },
-            setContentFontColor: jest.fn(), setHazzatFontColor: jest.fn(), setContentFontSize: jest.fn(), setContentLanguages: jest.fn() };
+        const settings = { userSettings: { laser: { color: "red" as const, size: 16 }, contentFontColor: "NAVY", hazzatFontColor: "MAROON", englishFontSize: "18px", arabicFontSize: "22px", contentLanguages: [ContentLanguage.English] },
+            setContentFontColor: jest.fn(), setHazzatFontColor: jest.fn(), setContentFontSize: jest.fn(), setLaser: jest.fn(), setContentLanguages: jest.fn() };
         await openBuilder(settings);
         const choices = within(screen.getByRole("group", { name: "Content languages" }));
         expect(choices.getByRole("checkbox", { name: "English" })).toBeChecked();
@@ -275,8 +275,8 @@ describe("booklet builder", () => {
     });
 
     it.each([false, true])("copies website languages to the booklet without changing separate mode or saved preferences (separate: %s)", async separate => {
-        const settings = { userSettings: { contentFontColor: "NAVY", hazzatFontColor: "MAROON", englishFontSize: "18px", arabicFontSize: "22px", contentLanguages: [ContentLanguage.English] },
-            setContentFontColor: jest.fn(), setHazzatFontColor: jest.fn(), setContentFontSize: jest.fn(), setContentLanguages: jest.fn() };
+        const settings = { userSettings: { laser: { color: "red" as const, size: 16 }, contentFontColor: "NAVY", hazzatFontColor: "MAROON", englishFontSize: "18px", arabicFontSize: "22px", contentLanguages: [ContentLanguage.English] },
+            setContentFontColor: jest.fn(), setHazzatFontColor: jest.fn(), setContentFontSize: jest.fn(), setLaser: jest.fn(), setContentLanguages: jest.fn() };
         await openBuilder(settings);
         fireEvent.click(within(screen.getByRole("group", { name: "Content languages" })).getByLabelText("Coptic"));
         if (separate) {
@@ -520,8 +520,8 @@ describe("booklet builder", () => {
     });
 
     it("keeps booklet colors independent, copies reader preferences explicitly and invalidates stale PDFs", async () => {
-        const settings = { userSettings: { contentFontColor: "NAVY", hazzatFontColor: "MAROON", englishFontSize: "18px", arabicFontSize: "22px", contentLanguages: [...contentLanguages] },
-            setContentFontColor: jest.fn(), setHazzatFontColor: jest.fn(), setContentFontSize: jest.fn(), setContentLanguages: jest.fn() };
+        const settings = { userSettings: { laser: { color: "red" as const, size: 16 }, contentFontColor: "NAVY", hazzatFontColor: "MAROON", englishFontSize: "18px", arabicFontSize: "22px", contentLanguages: [...contentLanguages] },
+            setContentFontColor: jest.fn(), setHazzatFontColor: jest.fn(), setContentFontSize: jest.fn(), setLaser: jest.fn(), setContentLanguages: jest.fn() };
         await openBuilder(settings);
         const advanced = screen.getByRole("group", { name: "Advanced options · Appearance" });
         expect(advanced).not.toHaveAttribute("open");

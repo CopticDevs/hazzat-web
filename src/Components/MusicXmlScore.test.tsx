@@ -20,7 +20,7 @@ let width = 320;
 let resized: () => void;
 const disconnect = jest.fn();
 const sizeSetter = jest.fn();
-const value = (size: number) => ({ userSettings: { englishFontSize: `${size}px`, arabicFontSize: `${size + 4}px`, contentFontColor: "BLACK", hazzatFontColor: "BLACK", contentLanguages: [...contentLanguages] }, setContentFontSize: sizeSetter, setContentFontColor: jest.fn(), setHazzatFontColor: jest.fn(), setContentLanguages: jest.fn() });
+const value = (size: number) => ({ userSettings: { laser: { color: "red" as const, size: 16 }, englishFontSize: `${size}px`, arabicFontSize: `${size + 4}px`, contentFontColor: "BLACK", hazzatFontColor: "BLACK", contentLanguages: [...contentLanguages] }, setContentFontSize: sizeSetter, setContentFontColor: jest.fn(), setHazzatFontColor: jest.fn(), setLaser: jest.fn(), setContentLanguages: jest.fn() });
 const score = (size = 18, xml = "<score-partwise />") => <UserSettingsContext.Provider value={value(size)}><MusicXmlScore musicXml={xml} /></UserSettingsContext.Provider>;
 
 beforeEach(() => {

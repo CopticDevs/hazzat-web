@@ -105,6 +105,26 @@ test('changing language updates document semantics without resetting reader pref
     expect(document.documentElement).toHaveAttribute('dir', 'ltr');
 });
 
+test('laser preferences survive reopening settings and invalid saved values use the defaults', () => {
+    localStorage.setItem('hazzat.reader-settings', JSON.stringify({ laser: { color: 'pink', size: 80 }, size: 20 }));
+    const open = () => {
+        const view = render(<UserSettingProvider><UserSettingsChanger /></UserSettingProvider>);
+        userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+        return view;
+    };
+    const view = open();
+    expect(screen.getByRole('radio', { name: 'Red' })).toBeChecked();
+    const slider = screen.getByRole('slider', { name: 'Pointer size' });
+    expect(slider).toHaveValue('16');
+    userEvent.click(screen.getByRole('radio', { name: 'Green' }));
+    fireEvent.change(slider, { target: { value: '22' } });
+    view.unmount();
+    open();
+    expect(screen.getByRole('radio', { name: 'Green' })).toBeChecked();
+    expect(screen.getByRole('slider', { name: 'Pointer size' })).toHaveValue('22');
+    expect(JSON.parse(localStorage.getItem('hazzat.reader-settings')!).size).toBe(20);
+});
+
 test('information shares reader size/color settings and preferences survive remounting', async () => {
     const content = [{ id:'i', name:'Info', displayName:'Info', content:{englishInformation:'English information',arabicInformation:'معلومات'} }] as any;
     const view = render(<UserSettingProvider><UserSettingsChanger /><ContentInformation variations={content} /></UserSettingProvider>);
