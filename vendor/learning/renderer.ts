@@ -183,7 +183,7 @@ export async function mountReader(options: RenderOptions) {
           if (strokes.has(key)) throw new Error('Duplicate stroke '+key);
           strokes.set(key,{canvas:drawing.canvas,stacked:!vertical && (drawing.paths?.length ?? 0)>1,layout:()=>drawing.layout(path,probe)});
         }
-        mark(glyph.mark);
+        if (!vertical) mark(glyph.mark);
         if (!drawing.paths) index += glyph.vibrated.length;
       }
       if (item.beforeMark) group.append(item.beforeMark);

@@ -298,3 +298,10 @@ test('a service opens one hymn at a time and can return to the collapsed list', 
     HTMLElement.prototype.scrollIntoView = original;
   }
 });
+
+it('keeps the pitch change before nijom on the first of three vertical notes', () => {
+  const [line] = notation('<span class="HazzatFont">p+oo</span>', 'vertical', false);
+  expect(line.score).toMatchObject([
+    { glyphs: [{ code: 'p', mark: '+' }, { code: 'o' }, { code: 'o' }] },
+  ]);
+});

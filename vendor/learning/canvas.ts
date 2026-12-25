@@ -19,22 +19,30 @@ export function drawGlyph(parent: HTMLElement, font: string, glyph: Glyph,
     ctx.textBaseline = 'alphabetic';
   }
   configure();
-  const m = ctx.measureText(glyph.code);
-  const left = 6 + Math.ceil(Math.max(0,m.actualBoundingBoxLeft));
-  const baseline = 6 + Math.ceil(Math.max(120,m.actualBoundingBoxAscent));
+  // Vertical pitch marks form a ligature with the note. Measure the complete
+  // shape (including any overhang), but trace only the timed stroke.
+  const display = vertical ? glyph.code + (glyph.mark ?? '') : glyph.code;
+  const m = ctx.measureText(display);
+  // WebKit can report the unshaped bounds. At 120px the longest upward
+  // ligature reaches 142px above baseline and a downward head extends 37px below.
+  const up = vertical && glyph.mark === '+';
+  const down = vertical && glyph.mark === '-';
+  const left = 6 + Math.ceil(Math.max(down || (rtl && up) ? 21 : 0,m.actualBoundingBoxLeft));
+  const baseline = 6 + Math.ceil(Math.max(up && /^[pP]$/.test(glyph.code) ? 144 : 120,m.actualBoundingBoxAscent));
   canvas.width = left + Math.ceil(Math.max(m.width,m.actualBoundingBoxRight)) + 6;
-  canvas.height = baseline + Math.ceil(Math.max(12,m.actualBoundingBoxDescent)) + 6;
+  canvas.height = baseline + Math.ceil(Math.max(down ? 38 : 12,m.actualBoundingBoxDescent)) + 6;
   configure();
-  function paint(color: string) {
+  function paint(color: string, text = display) {
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.fillStyle = color;
-    ctx.fillText(glyph.code,left,baseline);
+    ctx.fillText(text,left,baseline);
   }
-  paint(accent);
+  paint(accent,glyph.code);
   canvas.style.cssText = `width:${canvas.width/120}em;height:${canvas.height/120}em;vertical-align:${(baseline-canvas.height)/120}em`;
   parent.append(canvas);
   const pixels = () => ctx.getImageData(0,0,canvas.width,canvas.height);
   let paths = traceInk(pixels(),glyph,vertical,rtl);
+  if (display !== glyph.code) paint(accent);
   // In Ad and ASf the last straight dash touches the preceding wave.
   // Isolate the two original font runs on the same baseline for hit testing.
   if (!paths && !vertical && !rtl && (glyph.code === 'Ad' || glyph.code === 'ASf')) {
