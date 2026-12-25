@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPause, faPlay, faBackwardStep, faRepeat } from '@fortawesome/free-solid-svg-icons';
+import { faPause, faPlay, faBackwardStep, faRepeat, faListUl } from '@fortawesome/free-solid-svg-icons';
 import { speeds, type timeline } from '../../vendor/learning/practice';
 import type { Words } from './labels';
 import type { Picking } from './Player';
@@ -176,7 +176,7 @@ export default function Dock({
             <button onClick={() => setPicking()}>{w.cancel}</button>
           </div>
         ) : (
-          <div className="learn-practice">
+          <div className="learn-practice learn-shortcuts">
             <select aria-label={w.rate} value={media.rate} onChange={(e) => media.speed(+e.target.value)}>
               {speeds.map((s) => (
                 <option key={s} value={s}>
@@ -185,28 +185,32 @@ export default function Dock({
               ))}
             </select>
             {!!track.spots.length && (
-              <select
-                className="learn-jump"
-                aria-label={w.jump}
-                value=""
-                onChange={(e) => {
-                  const spot = track.spots[+e.target.value];
-                  seek(spot.ms);
-                  setMenu(false);
-                  trackAnalyticsEvent('learn_jump', { kind: spot.type });
-                }}
-              >
-                <option value="" disabled>
-                  {w.jump}
-                </option>
-                {track.spots.map((s, i) => (
-                  <option value={i} key={s.id}>
-                    {s.label} · {w.time(s.ms)}
+              <span className="learn-jump-wrap">
+                <FontAwesomeIcon icon={faListUl} />
+                <select
+                  className="learn-jump"
+                  aria-label={w.jump}
+                  value=""
+                  onChange={(e) => {
+                    const spot = track.spots[+e.target.value];
+                    seek(spot.ms);
+                    setMenu(false);
+                    trackAnalyticsEvent('learn_jump', { kind: spot.type });
+                  }}
+                >
+                  <option value="" disabled>
+                    {w.jump}
                   </option>
-                ))}
-              </select>
+                  {track.spots.map((s, i) => (
+                    <option value={i} key={s.id}>
+                      {s.label} · {w.time(s.ms)}
+                    </option>
+                  ))}
+                </select>
+              </span>
             )}
             <button
+              aria-label={loop ? w.stop : w.repeat}
               aria-expanded={menu}
               aria-pressed={!!loop}
               title={loop?.name || w.repeat}
@@ -216,7 +220,7 @@ export default function Dock({
                 else custom();
               }}
             >
-              <FontAwesomeIcon icon={faRepeat} /> {loop ? w.stop : w.repeat}
+              <FontAwesomeIcon icon={faRepeat} /> <span>{loop ? w.stop : w.repeat}</span>
             </button>
           </div>
         )}
