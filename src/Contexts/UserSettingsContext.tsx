@@ -10,8 +10,27 @@ export function readerColor(color: string): string {
     return variables[color] ? `var(${variables[color]}, ${color})` : color;
 }
 
-type UserSettings = { contentFontColor: string; hazzatFontColor: string; arabicFontSize: string; englishFontSize: string; contentLanguages: ContentLanguage[] };
-const defaults: UserSettings = { contentFontColor: "BLACK", hazzatFontColor: "BLACK", arabicFontSize: "22px", englishFontSize: "18px", contentLanguages: [...contentLanguages] };
+export const laserColors = ["red", "yellow", "green", "blue", "neutral"] as const;
+type LaserColor = typeof laserColors[number];
+type Laser = { color: LaserColor; size: number };
+export const laserSizes = { min: 10, max: 22 };
+// sRGB values resolved by the iOS app's LaserColor on iOS 27.2.
+const laserPalette = {
+    light: { red: "#ff3b30", yellow: "#ffcc00", green: "#34c759", blue: "#0088ff", neutral: "#000000" },
+    dark: { red: "#ff3b30", yellow: "#ffd600", green: "#30d158", blue: "#0091ff", neutral: "#ffffff" }
+};
+export function laserColor(color: LaserColor, dark: boolean) {
+    return laserPalette[dark ? "dark" : "light"][color];
+}
+function parseLaser(value?: Partial<Laser>): Laser {
+    return {
+        color: value?.color && laserColors.includes(value.color) ? value.color : "red",
+        size: typeof value?.size === "number" && Number.isInteger(value.size) && value.size >= laserSizes.min && value.size <= laserSizes.max ? value.size : 16
+    };
+}
+
+type UserSettings = { laser: Laser; contentFontColor: string; hazzatFontColor: string; arabicFontSize: string; englishFontSize: string; contentLanguages: ContentLanguage[] };
+const defaults: UserSettings = { laser: parseLaser(), contentFontColor: "BLACK", hazzatFontColor: "BLACK", arabicFontSize: "22px", englishFontSize: "18px", contentLanguages: [...contentLanguages] };
 const storageKey = "hazzat.reader-settings";
 const colors = ["BLACK", "MAROON", "NAVY"];
 function parseSettings(raw: string | null): UserSettings {
@@ -20,6 +39,7 @@ function parseSettings(raw: string | null): UserSettings {
         if (!saved || typeof saved !== "object") return defaults;
         const size = Number(saved.size);
         return {
+            laser: parseLaser(saved.laser),
             contentLanguages: normalizeContentLanguages(saved.contentLanguages),
             contentFontColor: colors.includes(saved.contentFontColor) ? saved.contentFontColor : defaults.contentFontColor,
             hazzatFontColor: colors.includes(saved.hazzatFontColor) ? saved.hazzatFontColor : defaults.hazzatFontColor,
@@ -30,12 +50,13 @@ function parseSettings(raw: string | null): UserSettings {
 }
 type SettingsContext = {
     userSettings: UserSettings;
+    setLaser: (laser: Partial<Laser>) => void;
     setContentFontColor: (color: string) => void;
     setHazzatFontColor: (color: string) => void;
     setContentFontSize: (size: number) => void;
     setContentLanguages: (languages: ContentLanguage[]) => void;
 };
-export const UserSettingsContext = createContext<SettingsContext>({ userSettings: defaults, setContentFontColor: () => {}, setHazzatFontColor: () => {}, setContentFontSize: () => {}, setContentLanguages: () => {} });
+export const UserSettingsContext = createContext<SettingsContext>({ userSettings: defaults, setLaser: () => {}, setContentFontColor: () => {}, setHazzatFontColor: () => {}, setContentFontSize: () => {}, setContentLanguages: () => {} });
 export const UserSettingProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
     const [userSettings, setSettings] = useState(() => parseSettings(readPreference(storageKey)));
     // Read the latest edit even before React flushes a batch or from a retained callback.
@@ -65,6 +86,7 @@ export const UserSettingProvider: React.FC<React.PropsWithChildren> = ({ childre
         trackAnalyticsEvent(field === 'contentFontColor' ? 'change_text_color' : 'change_hazzat_color', { event_category: 'Customization', event_label: `${color} Color Selected` });
     };
     return <UserSettingsContext.Provider value={{ userSettings,
+        setLaser: change => updateSettings({ laser: parseLaser({ ...currentSettings.current.laser, ...change }) }),
         setContentLanguages: languages => {
             const next = normalizeContentLanguages(languages);
             const previous = serializeContentLanguages(currentSettings.current.contentLanguages);

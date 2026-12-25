@@ -6,6 +6,10 @@ export default function MyNavLink({ to, ...props }: Props) {
     const location = useLocation();
     const target = useResolvedPath(to);
     const search = new URLSearchParams(target.search);
-    new URLSearchParams(location.search).forEach((value, key) => { if (!search.has(key)) search.set(key, value); });
+    new URLSearchParams(location.search).forEach((value, key) => {
+        if (location.pathname.endsWith("/learn") && target.pathname !== location.pathname &&
+            ["session", "recording", "view", "hymn"].includes(key)) return;
+        if (!search.has(key)) search.set(key, value);
+    });
     return <NavLink to={{ ...target, search: search.toString() ? `?${search}` : "" }} {...props} />;
 }
