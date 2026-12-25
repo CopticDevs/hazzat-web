@@ -97,9 +97,6 @@
   accent-color: var(--control);
 }
 .learn-score {
-  overflow: auto;
-  max-height: calc(100vh - var(--dock-space) - 100px);
-  max-height: calc(100dvh - var(--dock-space) - 100px);
   min-height: 120px;
   margin-block: 10px;
   scroll-margin-top: 72px;
@@ -156,9 +153,62 @@
 .learn-score .run {
   max-width: 100%;
 }
-.learn .inactive .laser {
-  display: none;
+.learn-closed h2 {
+  margin: 0;
+  font: inherit;
 }
+.learn .learn-summary {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+  background: var(--dock);
+  align-items: center;
+  text-align: start;
+  padding: 14px 18px;
+  font:
+    600 19px/1.4 'Myriad Pro',
+    Arial,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.learn .learn-summary:hover {
+  background: var(--hover);
+}
+.learn .learn-summary:after {
+  content: '';
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 10px;
+  height: 10px;
+  border-bottom: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.learn .learn-summary[aria-expanded='true'] {
+  color: var(--control);
+}
+.learn .learn-summary[aria-expanded='true']:after {
+  transform: rotate(225deg);
+}
+.learn-summary small {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--muted-ink);
+}
+.learn-summary small bdi {
+  display: inline-block;
+  margin-inline-end: 12px;
+}
+.learn-closed,
+.learn-hymn:has(.learn-summary) {
+  margin-block: 10px;
+}
+.learn-hymn h3 {
+  font-size: 20px;
+  margin-block: 16px;
+}
+
 /* Reserve space after the final navigation links, including when the mobile
    footer opens and scrolls its own navigation into view. */
 .mainContainer .footer {

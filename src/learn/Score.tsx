@@ -1,3 +1,4 @@
+import { pageFollow } from './pageFollow';
 import { useContext, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { mountReader } from '../../vendor/learning/renderer';
 import type { Transport } from '../../vendor/learning/clock';
@@ -18,7 +19,7 @@ type Props = {
   reader: MutableRefObject<Reader | undefined>;
   loop?: Loop;
   onSeek: (start: number, end: number) => void;
-  active: boolean;
+  ms: number;
 };
 export default function Score({
   take,
@@ -29,13 +30,22 @@ export default function Score({
   reader,
   loop,
   onSeek,
-  active,
+  ms,
 }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const seek = useRef(onSeek);
   seek.current = onSeek;
-  const [warning, setWarning] = useState(false);
   const [follow, setFollow] = useState(true);
+  const page = useRef<ReturnType<typeof pageFollow>>();
+  const firstRender = useRef(true);
+  const previous = useRef(0);
+  useLayoutEffect(() => {
+    const jump = Math.abs(ms - previous.current) > 400;
+    previous.current = ms;
+    if (follow && ms > 0) page.current?.reveal(jump || transport.media.paused);
+  }, [ms, follow, transport]);
+  const [warning, setWarning] = useState(false);
+
   const { theme } = useTheme();
   const { userSettings } = useContext(UserSettingsContext);
   const { contentFontColor, hazzatFontColor, englishFontSize, arabicFontSize } = userSettings;
@@ -85,11 +95,20 @@ export default function Score({
           return;
         }
         reader.current = mounted = r;
+        page.current = pageFollow(node, () => r.suspendFollow());
+        // Wait until the sheet has height before positioning a newly opened hymn.
+        if (firstRender.current) {
+          firstRender.current = false;
+          node.closest('.learn-hymn')?.scrollIntoView({ block: 'start' });
+        }
+        if (transport.positionMs > 0) page.current.reveal(true);
         r.selectRange(range.current?.start, range.current?.end);
       })
       .catch(warn);
     return () => {
       abort.abort();
+      page.current?.dispose();
+      page.current = undefined;
       mounted?.dispose();
       reader.current = undefined;
     };
@@ -108,11 +127,11 @@ export default function Score({
         ref={viewport}
         style={{ fontSize: size, color: readerColor(contentFontColor) }}
       />
-      {active && !follow && (
+      {!follow && (
         <button
           className="learn-follow"
           onClick={() => {
-            viewport.current?.scrollIntoView({ block: 'start' });
+            page.current?.reveal(true);
             reader.current?.resumeFollow();
           }}
         >

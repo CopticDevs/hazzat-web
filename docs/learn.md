@@ -1,6 +1,6 @@
 # Learn on the website
 
-Append `/learn` to a hymn or service URL. The service view keeps the hymns in service order with one active dock. Session, recording and view are addressable in the query string. A service link can also identify the hymn. No playback position is saved or shared.
+Append `/learn` to a hymn or service URL. The service view lists hymns in service order. Select a title to expand its score and stop the previous recording. Collapse the open hymn to pause and return to the list. The page scrolls as a whole in both service and individual hymn views. Session, recording and view are addressable in the query string. A service link can also identify the hymn. No playback position is saved or shared.
 
 The normal v6 provider reads the optional learning index only when a service advertises learning. Sessions and playback documents are loaded on entering Learn. The release controls order, title, chanter, eligible recordings and allowed formats. The client also checks placement bindings, playback digest, audio identity and sung-language source hashes. The audio streams from the immutable public asset path. A missing index leaves the ordinary formats available.
 
@@ -10,7 +10,7 @@ The shared engine is pinned under [vendor/learning](../vendor/learning/README.md
 
 Run `npm run lint`, `npm run build`, `npm run test-tooling` and `npm test -- --runInBand`. Use a separate local content origin with the existing `REACT_APP_HAZZAT_CONTENT_BASE_URL` setting for unpublished examples. Serve byte ranges for M4A, allow the local origin and use localhost or HTTPS for Web Crypto. Never add media or unpublished content to this repository.
 
-- Check a service with multiple eligible hymns. Start the second and verify the first stops.
+- Check a service with multiple eligible hymns. Open the second and verify the first stops and collapses. Confirm that only one score is mounted and that the footer clears the dock.
 - Disable the sung language. Confirm that unavailable recordings and empty Learn menus disappear.
 - Switch notation while playing and during an uncovered passage. Verify that Text can resume tracking without restarting audio.
 - Try two chanters on shared and missing passages. Test both choices in the missing passage prompt.

@@ -1,7 +1,7 @@
 import { motion } from '../../vendor/learning/motion';
 import { preferredView } from '../../vendor/learning/discovery';
 import { createHash, webcrypto } from 'node:crypto';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { Playback } from '../../vendor/learning/model';
 import { timeline, views } from '../../vendor/learning/practice';
@@ -14,7 +14,11 @@ import { discover, readIndex } from './discovery';
 import { labels } from './labels';
 import { loadEntries, playbackPath } from './load';
 import { notation } from './notation';
+import Learn from './Learn';
 import { useEligible } from './useEligible';
+
+jest.mock('./Score', () => () => <div role="region" aria-label="Notation" />);
+jest.mock('./Dock', () => () => <div role="region" aria-label="Practice" />);
 
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
 const clip = { id: 'r', formats: ['text'] };
@@ -107,9 +111,9 @@ beforeEach(() => {
   global.fetch = jest.fn(
     async (path) =>
       ({
-        ok: !!files[String(path)],
-        json: async () => files[String(path)],
-        text: async () => JSON.stringify(files[String(path)]),
+        ok: !!files[new URL(String(path), 'https://example.test').pathname],
+        json: async () => files[new URL(String(path), 'https://example.test').pathname],
+        text: async () => JSON.stringify(files[new URL(String(path), 'https://example.test').pathname]),
       }) as Response,
   );
 });
@@ -262,4 +266,35 @@ test('offers the common passage instead of jumping without confirmation', () => 
     passages: [{ id: 'intro', start: 'earlier', end: 'a' }, ...doc.passages],
   };
   expect(planSwitch(other, doc, 'text', 100)).toMatchObject({ kind: 'offer', direction: 'next', timeMs: 0 });
+});
+
+test('a service opens one hymn at a time and can return to the collapsed list', async () => {
+  const pause = jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const load = jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  const original = HTMLElement.prototype.scrollIntoView;
+  HTMLElement.prototype.scrollIntoView = jest.fn();
+  try {
+    const first = { ...hymn(), displayName: 'First hymn' };
+    const second = { ...hymn(), id: 'other', displayName: 'Second hymn' };
+    const { unmount } = render(
+      <MemoryRouter>
+        <Learn hymns={[first, second]} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('button', { name: 'First hymn', expanded: true })).toBeVisible();
+    expect(screen.getAllByRole('region', { name: 'Notation' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /Second hymn/, expanded: false }));
+    expect(await screen.findByRole('button', { name: 'Second hymn', expanded: true })).toBeVisible();
+    expect(screen.getByRole('button', { name: /First hymn/, expanded: false })).toBeVisible();
+    expect(screen.getAllByRole('region', { name: 'Notation' })).toHaveLength(1);
+    expect(screen.getAllByRole('region', { name: 'Practice' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Second hymn' }));
+    expect(screen.queryByRole('region', { name: 'Notation' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Practice' })).toBeNull();
+    unmount();
+  } finally {
+    pause.mockRestore();
+    load.mockRestore();
+    HTMLElement.prototype.scrollIntoView = original;
+  }
 });

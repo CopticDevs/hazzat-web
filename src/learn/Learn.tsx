@@ -30,6 +30,7 @@ export default function Learn({ hymns }: { hymns: IHymnInfo[] }) {
   const page = useRef<HTMLDivElement>(null);
   const [params, setParams] = useSearchParams();
   const [entries, setEntries] = useState<Entry[]>();
+  const [collapsed, setCollapsed] = useState(false);
   const [retry, setRetry] = useState(0);
   const words = useMemo(() => labels(isRtl), [isRtl]);
   useEffect(() => {
@@ -49,12 +50,14 @@ export default function Learn({ hymns }: { hymns: IHymnInfo[] }) {
         (!params.has('hymn') || e.hymn.id === params.get('hymn')),
     ) ?? entries?.[0];
   const multiple = !!entries?.some((e) => e.hymn !== selected?.hymn);
+  const selectedId = selected?.hymn.id;
   useEffect(() => {
-    if (!entries?.length) return;
-    const current = page.current?.querySelector<HTMLElement>('.learn-hymn:not(.inactive)');
-    if (current && current.getBoundingClientRect().top > window.innerHeight * 0.4)
-      current.scrollIntoView({ block: 'start' });
-  }, [entries]);
+    setCollapsed(false);
+    if (!selectedId) return;
+    const current = page.current?.querySelector<HTMLElement>('.learn-hymn');
+    if (!current) return;
+    if (multiple) current.querySelector<HTMLElement>('.learn-summary')?.focus({ preventScroll: true });
+  }, [selectedId, multiple]);
   // Keep a shareable, stable initial view even when a later choice changes the preference.
   useEffect(() => {
     if (!selected) return;
@@ -83,16 +86,48 @@ export default function Learn({ hymns }: { hymns: IHymnInfo[] }) {
       {hymns.map((h) => {
         const choices = entries.filter((e) => e.hymn === h);
         if (!choices.length) return null;
-        const active = selected.hymn === h;
+        if (selected.hymn !== h) {
+          const first = choices[0];
+          const take = first.takes[0];
+          const voices = Array.from(
+            new Set(
+              choices.flatMap((c) =>
+                c.takes.map((t) => words.name(t.doc.chanterName) + ' · ' + words[t.doc.language]),
+              ),
+            ),
+          );
+          return (
+            <section key={h.id} className="learn-closed">
+              <h2>
+                <button
+                  className="learn-summary"
+                  aria-expanded={false}
+                  onClick={() => {
+                    setCollapsed(false);
+                    navigate(first, take.doc.recordingId, initial(take));
+                  }}
+                >
+                  <span>{h.displayName}</span>
+                  <small>
+                    {voices.map((v) => (
+                      <bdi key={v}>{v}</bdi>
+                    ))}
+                  </small>
+                </button>
+              </h2>
+            </section>
+          );
+        }
         return (
           <Player
             key={h.id}
             choices={choices}
-            entry={active ? selected : choices[0]}
-            active={active}
+            entry={selected}
+            collapsed={multiple && collapsed}
+            onToggle={() => setCollapsed((value) => !value)}
             multiple={multiple}
-            recordingId={active ? params.get('recording') : null}
-            requested={active ? params.get('view') : null}
+            recordingId={params.get('recording')}
+            requested={params.get('view')}
             navigate={navigate}
             languages={languages}
             words={words}
