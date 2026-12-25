@@ -66,8 +66,8 @@ function ServiceRoutes({ season }: { season: ISeasonInfo }) {
         <Route path="/" element={<ServicesMenu seasonId={season.id} seasonName={season.displayName} />} />
         <Route path="hymns/:hymnId" element={<ServicesMenu seasonId={season.id} seasonName={season.displayName} hymnTitleSeason={season} />} />
         <Route path="hymns/:hymnId/formats/:formatId" element={<HymnContentFromSeasonService seasonInfo={season} />} />
-        <Route path="learn" element={<HymnContentFromService seasonInfo={season} learn />} />
-        <Route path="hymns/:hymnId/learn" element={<HymnContentFromService seasonInfo={season} learn />} />
+        <Route path="learn/:notation?/:sessionSlug?/:recordingSlug?" element={<HymnContentFromService seasonInfo={season} learn />} />
+        <Route path="hymns/:hymnId/learn/:notation?/:sessionSlug?/:recordingSlug?" element={<HymnContentFromService seasonInfo={season} learn />} />
         <Route path="formats/:formatId" element={<HymnContentFromService seasonInfo={season} />} />
         <Route path="*" element={<InvalidAddressMessage />} />
     </Routes>;

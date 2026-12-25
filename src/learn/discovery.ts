@@ -3,9 +3,10 @@ import type { SharedHymnAssignment } from '../Providers/HymnsDataProvider/Shared
 export const formatIds = { text: '1', horizontal: '2', vertical: '3' };
 export type Offer = {
   sessionId: string;
+  slug?: string;
   language: Language;
   title: Label;
-  recordings: { id: string; formats: View[] }[];
+  recordings: { id: string; slug?: string; formats: View[] }[];
 };
 type Index = {
   schemaVersion: number;
@@ -46,7 +47,7 @@ export function discover(binding: SharedHymnAssignment, index: Index, root: stri
       const formats = r.formats.filter(
         (v) => typeof v === 'string' && Object.hasOwn(formatIds, v) && binding.formats[formatIds[v]]?.length,
       );
-      return formats.length ? [{ id: r.id, formats }] : [];
+      return formats.length ? [{ id: r.id, slug: r.slug, formats }] : [];
     });
     if (recordings.length) offers.push({ ...item, recordings });
   }
