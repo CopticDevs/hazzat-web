@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPause, faPlay, faBackwardStep, faRepeat, faListUl } from '@fortawesome/free-solid-svg-icons';
 import { speeds, type timeline } from '../../vendor/learning/practice';
+import type { Language } from '../../vendor/learning/model';
 import type { Words } from './labels';
 import type { Picking } from './Player';
 import type { useMedia, Loop } from './media';
@@ -9,7 +10,7 @@ import { trackAnalyticsEvent } from '../analytics';
 
 type Props = {
   words: Words;
-  rtl: boolean;
+  language: Language;
   duration: number;
   media: ReturnType<typeof useMedia>;
   track: ReturnType<typeof timeline>;
@@ -41,7 +42,7 @@ function Skip({ words, forward = false }: { words: Words; forward?: boolean }) {
 }
 export default function Dock({
   words: w,
-  rtl,
+  language,
   duration,
   media,
   track,
@@ -54,6 +55,9 @@ export default function Dock({
   message,
   children,
 }: Props) {
+  // Playback follows the sung language. Labels and numbers still come from the interface.
+  const rtl = language === 'arabic';
+  const direction = rtl ? 'rtl' : 'ltr';
   const { ms, playing, transport, loop, setLoop } = media;
   const [menu, setMenu] = useState(false);
   const dock = useRef<HTMLDivElement>(null);
@@ -86,6 +90,7 @@ export default function Dock({
     <div
       ref={dock}
       className="learn-dock"
+      dir={direction}
       role="region"
       aria-label={w.recording}
       onKeyDown={(e) => {
@@ -117,13 +122,13 @@ export default function Dock({
       )}
       {title && <div className="learn-now">{title}</div>}
       {message && <div role="status">{message}</div>}
-      <div className="learn-time">
+      <div className="learn-time" dir={direction}>
         <bdi dir="ltr">{w.time(ms)}</bdi>
         <input
           type="range"
           aria-label={w.seek}
           aria-valuetext={w.time(ms)}
-          dir={rtl ? 'rtl' : 'ltr'}
+          dir={direction}
           min="0"
           max={duration}
           value={Math.round(ms)}
@@ -139,13 +144,13 @@ export default function Dock({
         />
         <bdi dir="ltr">{w.time(duration)}</bdi>
       </div>
-      <div className="learn-actions">
-        <div className="learn-transport" dir="ltr">
+      <div className="learn-actions" dir={direction}>
+        <div className="learn-transport">
           <button aria-label={w.restart} title={w.restart} onClick={() => seek(0)}>
-            <FontAwesomeIcon icon={faBackwardStep} />
+            <FontAwesomeIcon icon={faBackwardStep} flip={rtl ? 'horizontal' : undefined} />
           </button>
           <button aria-label={w.back} title={w.back} onClick={() => seek(transport!.positionMs - 5000)}>
-            <Skip words={w} />
+            <Skip forward={rtl} words={w} />
           </button>
           <button
             className="learn-play"
@@ -153,10 +158,13 @@ export default function Dock({
             title={playing ? w.pause : w.play}
             onClick={toggle}
           >
-            <FontAwesomeIcon icon={playing ? faPause : faPlay} />
+            <FontAwesomeIcon
+              icon={playing ? faPause : faPlay}
+              flip={rtl && !playing ? 'horizontal' : undefined}
+            />
           </button>
           <button aria-label={w.forward} title={w.forward} onClick={() => seek(transport!.positionMs + 5000)}>
-            <Skip forward words={w} />
+            <Skip forward={!rtl} words={w} />
           </button>
         </div>
         {picking ? (

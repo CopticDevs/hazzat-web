@@ -1,3 +1,4 @@
+import { readerBase } from '../learn/links';
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 
@@ -13,7 +14,7 @@ export default function RouteScroll() {
         return () => { window.history.scrollRestoration = restoration; };
     }, []);
     useEffect(() => {
-        const sameReader = lastPath.current === pathname && pathname.endsWith('/learn');
+        const sameReader = lastPath.current !== undefined && readerBase(lastPath.current) === readerBase(pathname) && readerBase(pathname).endsWith('/learn');
         lastPath.current = pathname;
         if (hash || sameReader) return;
         const returning = action === "POP" && positions.current.has(key);
