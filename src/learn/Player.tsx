@@ -9,6 +9,7 @@ import { trackAnalyticsEvent } from '../analytics';
 import type { Words } from './labels';
 import type { Entry } from './load';
 import { useMedia, type Loop } from './media';
+import { selectEdge, type Picking } from './selection';
 import Score from './Score';
 import Dock from './Dock';
 type Props = {
@@ -29,7 +30,7 @@ const preference = 'hazzat.learn.view';
 export function initial(take: Take) {
   return preferredView(views(take), readPreference(preference) as View)!;
 }
-export type Picking = { first?: number; point?: number };
+
 export default function Player({
   choices,
   entry,
@@ -79,16 +80,14 @@ export default function Player({
     choose(entry, next, view);
     trackAnalyticsEvent('learn_switch', { recording_id: next.doc.recordingId });
   }
-  function seek(position: number, end = position) {
+  function selectOrSeek(start: number, end: number) {
+    if (!picking) return seek(start);
+    setPicking(current => current && selectEdge(current, { start, end }));
+  }
+  function seek(position: number) {
     const at = Math.min(duration, Math.max(0, position));
-    end = Math.min(duration, Math.max(0, end));
-
     setOffer(undefined);
     setLoop(undefined);
-    if (picking) {
-      audio.pause();
-      setPicking({ ...picking, point: picking.first === undefined ? at : end });
-    }
     transport?.seek(at);
     reader.current?.resumeFollow();
   }
@@ -112,7 +111,6 @@ export default function Player({
       (audio.ended && transport.positionMs >= audio.duration * 1000)
     )
       seek(0);
-    if (picking) setPicking({ first: picking.first });
     reader.current?.resumeFollow();
     media.play(transport);
     trackAnalyticsEvent('learn_play', { recording_id: doc.recordingId, view });
@@ -144,30 +142,31 @@ export default function Player({
             )}
           </button>
         ) : (
-          w.name(offer.title)
+          entry.hymn.displayName
         )}
       </h2>
       {!collapsed && (
         <>
-          {multiple && w.name(offer.title) !== entry.hymn.displayName && <h3>{w.name(offer.title)}</h3>}
-          {choices.length > 1 && (
-            <select
-              className="learn-title"
-              aria-label={w.learn}
-              value={offer.sessionId}
-              onChange={(e) => {
-                const choice = choices.find((c) => c.offer.sessionId === e.target.value)!;
-                choose(choice, choice.takes[0], initial(choice.takes[0]));
-              }}
-            >
-              {choices.map((c) => (
-                <option value={c.offer.sessionId} key={c.offer.sessionId}>
-                  {choices.every((x) => w.name(x.offer.title) === w.name(c.offer.title))
-                    ? w[c.offer.language]
-                    : w.name(c.offer.title) + ' · ' + w[c.offer.language]}
-                </option>
-              ))}
-            </select>
+          {choices.length === 1 ? (
+            <div className="learn-title">{w.name(offer.title)} · {w[doc.language]}</div>
+          ) : (
+            <div className="learn-title learn-variation">
+              <span aria-hidden="true">{w.name(offer.title)} · {w[doc.language]}</span>
+              <select
+                aria-label={w.learn}
+                value={offer.sessionId}
+                onChange={(e) => {
+                  const choice = choices.find((c) => c.offer.sessionId === e.target.value)!;
+                  choose(choice, choice.takes[0], initial(choice.takes[0]));
+                }}
+              >
+                {choices.map((c) => (
+                  <option value={c.offer.sessionId} key={c.offer.sessionId}>
+                    {w.name(c.offer.title)} · {w[c.offer.language]}
+                  </option>
+                ))}
+              </select>
+            </div>
           )}
           <div className="learn-voice">
             {takes.length === 1 ? (
@@ -185,7 +184,6 @@ export default function Player({
                 ))}
               </select>
             )}
-            {choices.length === 1 && ' · ' + w[doc.language]}
           </div>
           <div className="learn-tabs">
             {available.map((v) => (
@@ -193,6 +191,7 @@ export default function Player({
                 key={v}
                 aria-pressed={view === v}
                 onClick={() => {
+                  if (view !== v) setPicking(undefined);
                   savePreference(preference, v);
                   choose(entry, take, v);
                   trackAnalyticsEvent('learn_view', { view: v });
@@ -217,9 +216,12 @@ export default function Player({
           )}
           {transport && (
             <Score
-              {...{ take, view, transport, reader, ms, loop }}
+              {...{ take, view, transport, reader, ms }}
+              range={picking ? picking.range : loop}
+              picking={!!picking}
+              complete={!!picking?.complete}
               words={w}
-              onSeek={seek}
+              onSeek={selectOrSeek}
               translations={translate ? languages : none}
             />
           )}
@@ -227,7 +229,6 @@ export default function Player({
             <Dock
               key={doc.recordingId}
               {...{ media, track, picking, setPicking, seek, repeat, toggle, duration }}
-              language={doc.language}
               words={w}
               title={multiple ? w.name(offer.title) : ''}
               message={media.status ? w[media.status] : missing ? w.missing : ''}

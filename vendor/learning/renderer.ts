@@ -336,6 +336,7 @@ export async function mountReader(options: RenderOptions) {
   for (const e of ['wheel','touchmove']) viewport.addEventListener(e,suspend,{passive:true});
   return {
     setAppearance, reflow, selectTarget,
+    selectionTarget: (id: string) => targets.get(id),
     selectRange(start?:number, end?:number) {
       const times = new Map(doc.boundaries.map(b=>[b.id,b.timeMs]));
       const selected = new Set<HTMLElement>();
