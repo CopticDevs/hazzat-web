@@ -226,7 +226,8 @@ export default function Player({
           {transport && (
             <Dock
               key={doc.recordingId}
-              {...{ media, track, picking, setPicking, seek, repeat, toggle, duration, rtl }}
+              {...{ media, track, picking, setPicking, seek, repeat, toggle, duration }}
+              language={doc.language}
               words={w}
               title={multiple ? w.name(offer.title) : ''}
               message={media.status ? w[media.status] : missing ? w.missing : ''}
