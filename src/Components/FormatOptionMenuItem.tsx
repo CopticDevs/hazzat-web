@@ -1,3 +1,5 @@
+import { ReactComponent as LearnOff } from "../images/learn_off.svg";
+import { ReactComponent as LearnOn } from "../images/learn_on.svg";
 import { useContext } from "react";
 import { ReactComponent as AudioOff } from "../images/audio_off.svg";
 import { ReactComponent as AudioOn } from "../images/audio_on.svg";
@@ -21,9 +23,9 @@ const icons = [[TextOff, TextOn], [HazzatOff, HazzatOn], [VHazzatOff, VHazzatOn]
 interface Props { formatId: string; title: string; fullFormatId: string; isActive?: boolean }
 export default function FormatOptionMenuItem({ formatId, isActive }: Props) {
     const { languageProperties } = useContext(LanguageContext);
-    const [Off, On] = icons[Number(formatId) - 1];
+    const [Off, On] = formatId === "learn" ? [LearnOff, LearnOn] : icons[Number(formatId) - 1];
     const flip = languageProperties.isRtl ? " flipRtl" : "";
-    const name = formatDisplayName(formatId, languageProperties.localeName);
+    const name = formatId === "learn" ? (languageProperties.isRtl ? "تعلّم" : "Learn") : formatDisplayName(formatId, languageProperties.localeName);
     return <span className="format-option">
         <Off data-testid="format-icon-off" aria-hidden="true" focusable="false" className={`format-icon-off${flip}`} />
         <On data-testid="format-icon-on" aria-hidden="true" focusable="false" className={`format-icon-on${flip}`} />

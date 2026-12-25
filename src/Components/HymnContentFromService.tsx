@@ -1,4 +1,5 @@
-import { useContext, useEffect, useState } from "react";
+import { useEligible } from "../learn/useEligible";
+import { lazy, Suspense, useMemo, useContext, useEffect, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { EnvironmentContext } from "../Contexts/Environment/EnvironmentContext";
 import { strings } from "../l8n";
@@ -16,11 +17,14 @@ import HymnNavigation from "./HymnNavigation";
 import InvalidAddressMessage from "./InvalidAddressMessage";
 import LoadingSpinner from "./LoadingSpinner";
 
-export default function HymnContentFromService({ seasonInfo }: { seasonInfo: ISeasonInfo }) {
-    const { seasonId = "", serviceId = "", hymnId, formatId = "" } = useParams();
+const Learn = lazy(() => import("../learn/Learn"));
+export default function HymnContentFromService({ seasonInfo, learn }: { seasonInfo: ISeasonInfo; learn?: boolean }) {
+    const { seasonId = "", serviceId = "", hymnId, formatId: routeFormat = "" } = useParams();
+    const formatId = learn ? "learn" : routeFormat;
     const { key: locationKey } = useLocation();
     const { languageProperties } = useContext(LanguageContext);
     const { environmentProperties } = useContext(EnvironmentContext);
+    const eligible = useEligible();
     const [service, setService] = useState<IServiceInfo>();
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
@@ -40,7 +44,7 @@ export default function HymnContentFromService({ seasonInfo }: { seasonInfo: ISe
 
     const formatNames = [strings.textFormatName, strings.hazzatFormatName, strings.verticalHazzatFormatName,
         strings.musicFormatName, strings.audioFormatName, strings.videoFormatName, strings.informationFormatName];
-    const formatName = /^[1-7]$/.test(formatId) ? formatNames[Number(formatId) - 1] : undefined;
+    const formatName = learn ? (languageProperties.isRtl ? "تعلّم" : "Learn") : /^[1-7]$/.test(formatId) ? formatNames[Number(formatId) - 1] : undefined;
     const hymns = [...(service?.hymns ?? [])].sort((a, b) => a.order - b.order);
     const selectedHymn = hymnId ? hymns.find(h => h.id === hymnId) : undefined;
     const title = selectedHymn?.displayName ?? service?.displayName;
@@ -48,6 +52,7 @@ export default function HymnContentFromService({ seasonInfo }: { seasonInfo: ISe
         document.title = loading || !service ? "hazzat.com" : `${seasonInfo.displayName} - ${service.displayName}${selectedHymn ? `: ${selectedHymn.displayName}` : ""} (${formatName}) - hazzat.com`;
     }, [loading, service, selectedHymn, seasonInfo.displayName, formatName]);
 
+    const learnHymns = useMemo(() => (service?.hymns ?? []).filter(h => (!hymnId || h.id === hymnId) && eligible(h)), [service, hymnId, eligible]);
     if (loading) return <LoadingSpinner />;
     if (failed) return <ContentLoadError retry={() => setRetry(value => value + 1)} />;
     if (!service || !formatName || (hymnId && !selectedHymn)) return <InvalidAddressMessage />;
@@ -56,11 +61,12 @@ export default function HymnContentFromService({ seasonInfo }: { seasonInfo: ISe
     const servicePath = `/seasons/${seasonId}/services/${serviceId}`;
     const formatsMap: StringMap<string | undefined> = {};
     for (const hymn of shownHymns) {
+        if (eligible(hymn)) formatsMap.learn = servicePath + (hymnId ? `/hymns/${hymnId}` : "") + "/learn";
         for (const format of hymn.formats ?? []) {
             formatsMap[format.id] = `${servicePath}${hymnId ? `/hymns/${hymnId}` : ""}/formats/${format.id}`;
         }
     }
-    if (!formatsMap[formatId]) return <InvalidAddressMessage />;
+    if (!learn && !formatsMap[formatId]) return <InvalidAddressMessage />;
 
     return <>
         <BreadCrumb items={[
@@ -74,12 +80,13 @@ export default function HymnContentFromService({ seasonInfo }: { seasonInfo: ISe
         </ContentPageSettingPane>
         <FormatBar title={title ?? service.displayName} formatsMap={formatsMap} activeFormatId={formatId} />
         <div data-hymn-reader={hymnId ? "" : undefined}>
+            {learn ? <Suspense fallback={<LoadingSpinner />}><Learn key={servicePath + hymnId} hymns={learnHymns} /></Suspense> :
             <ReaderContents key={`${seasonId}/${serviceId}/${hymnId ?? ""}/${formatId}`} formatId={formatId}
                 view={{ view_type: hymnId ? "hymn" : "service", season_id: seasonId, service_id: serviceId, hymn_id: hymnId }}
                 entries={shownHymns.flatMap(hymn => {
                     const format = hymn.formats?.find(f => f.id === formatId);
                     return format ? [{ id: hymn.id, title: hymn.displayName, variations: format.variations ?? [] }] : [];
-                })} />
+                })} />}
         </div>
     </>;
 }

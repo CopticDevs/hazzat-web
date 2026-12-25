@@ -1,3 +1,4 @@
+import { discover, readIndex } from "../../learn/discovery";
 import axios, { AxiosInstance } from "axios";
 import { IHymnsDataProvider } from "./IHymnsDataProvider";
 import { IFormatInfo } from "./Models/IFormatInfo";
@@ -189,6 +190,17 @@ export class HymnsDataProvider implements IHymnsDataProvider {
             const resolved = await resolveSharedService(source,
                 this.useV6 ? undefined : id => this.read(paths.hymn(id), data => validateIdentity(data, id)),
                 id => this.read(paths.content(id), data => validateLibraryRecord(data, id, this.useV6 ? 6 : 5)), this.language);
+            if (this.useV6 && source.hymns.some(h => h.learning)) {
+                const root = paths.learning();
+                const index = await this.read(root + "index.json", readIndex).catch(() => undefined);
+                if (index) {
+                    for (const hymn of resolved.hymns ?? []) {
+                        const binding = source.hymns.find(h => h.hymnId === hymn.id)!;
+                        const discovery = discover(binding, index, root);
+                        if (discovery) hymn.learning = discovery;
+                    }
+                }
+            }
             return this.mergeServiceTranslation(resolved, await this.getSeasonTranslations());
         } catch (error) {
             this.resources.invalidate();

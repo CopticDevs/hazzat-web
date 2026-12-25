@@ -20,6 +20,7 @@ export interface SharedLibraryRecord extends SharedHymnIdentity {
 }
 
 export interface SharedHymnAssignment {
+    learning?: unknown;
     hymnId: string;
     order: number;
     name?: string;

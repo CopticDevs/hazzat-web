@@ -1,3 +1,4 @@
+import { useEligible } from "../learn/useEligible";
 import { ContentLandingView } from "../Contexts/ContentViewContext";
 import InvalidAddressMessage from "./InvalidAddressMessage";
 import { useContext, useEffect, useState } from "react";
@@ -28,6 +29,7 @@ interface Props {
 
 export default function ServiceContents({ seasonId, serviceId, serviceName, hymnTitleSeason }: Props) {
     const { hymnId, formatId, serviceId: routeServiceId } = useParams();
+    const eligible = useEligible();
     const [searchParams] = useSearchParams();
     const { languageProperties } = useContext(LanguageContext);
     const { environmentProperties } = useContext(EnvironmentContext);
@@ -68,6 +70,7 @@ export default function ServiceContents({ seasonId, serviceId, serviceName, hymn
     if (hymnId && !selectedHymn) return <InvalidAddressMessage />;
     const formatsMap: StringMap<string | undefined> = {};
     for (const hymn of hymns) {
+        if (eligible(hymn)) formatsMap.learn = `/seasons/${seasonId}/services/${serviceId}/learn`;
         for (const format of hymn.formats ?? []) formatsMap[format.id] = `/seasons/${seasonId}/services/${serviceId}/formats/${format.id}`;
     }
     const firstLink = Object.keys(formatsMap).sort((a, b) => Number(a) - Number(b)).map(id => formatsMap[id])[0];
