@@ -180,6 +180,19 @@ test('selection filters the Learn menu independently from navigation language', 
   expect(screen.getByRole('link', { name: 'Learn' })).toHaveAttribute('href', '/learn');
   expect(screen.getByText('Text')).toBeInTheDocument();
 });
+test('Meghalo xSxS follows the same two straight strokes and final wave as ppP', () => {
+  const horizontal = notation('<span class="HazzatFont">xSxS z</span>', 'horizontal', false);
+  expect(horizontal[0].score).toMatchObject([
+    { group: 1, glyphs: [{ code: 'xSxS', vibrated: [false, false, true] }] },
+    ' ',
+    { group: 2, glyphs: [{ code: 'z', vibrated: [false] }] },
+  ]);
+  const vertical = notation('<span class="HazzatFont">ppP</span>', 'vertical', false);
+  expect(vertical[0].score).toMatchObject([
+    { glyphs: [{ vibrated: [false] }, { vibrated: [false] }, { vibrated: [true] }] },
+  ]);
+});
+
 test('retains stroke groups, words and long waves in their original order', () => {
   const groups = notation(
     '<span class="CopticFont">a</span><span class="HazzatFont">cd A A</span>',
