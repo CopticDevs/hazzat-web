@@ -5,11 +5,17 @@ export function pageFollow(score: HTMLElement, suspend: () => void) {
   const dock = score.closest('.learn-hymn')?.querySelector<HTMLElement>('.learn-dock');
   const laser = score.querySelector<HTMLElement>('.laser');
   let lastMove = -Infinity;
+  // Safari can paint scrolled content above a sticky toolbar under its status bar.
+  function updateToolbar() {
+    if (toolbar) toolbar.classList.toggle('learn-pinned', toolbar.getBoundingClientRect().top <= 1);
+  }
+  updateToolbar();
+  window.addEventListener('scroll', updateToolbar, { passive: true });
   function reveal(immediate: boolean) {
     if (!laser || laser.hidden) return;
     const y = laser.getBoundingClientRect().top;
-    const top = (toolbar?.offsetHeight ?? 0) + 18;
-    const bottom = window.innerHeight - (dock?.offsetHeight ?? 0) - 28;
+    const top = Math.max(0, toolbar?.getBoundingClientRect().bottom ?? 0) + 24;
+    const bottom = (dock?.getBoundingClientRect().top ?? window.innerHeight) - 28;
     if (bottom <= top || (y >= top && y <= bottom)) return;
     // Let a smooth scroll settle instead of restarting it on every media frame.
     if (!immediate && performance.now() - lastMove < 550) return;
@@ -42,6 +48,8 @@ export function pageFollow(score: HTMLElement, suspend: () => void) {
   return {
     reveal,
     dispose() {
+      window.removeEventListener('scroll', updateToolbar);
+      toolbar?.classList.remove('learn-pinned');
       for (const name of events) window.removeEventListener(name, manual);
     },
   };
