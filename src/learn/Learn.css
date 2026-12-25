@@ -62,6 +62,15 @@
     right 14px center,
     right 9px center;
 }
+/* Keep localized copy and menus in the interface language inside the recording-directed dock. */
+.learn[dir='ltr'] .learn-dock > :not(.learn-time, .learn-actions),
+.learn[dir='ltr'] .learn-practice > * {
+  direction: ltr;
+}
+.learn[dir='rtl'] .learn-dock > :not(.learn-time, .learn-actions),
+.learn[dir='rtl'] .learn-practice > * {
+  direction: rtl;
+}
 .learn[dir='rtl'] select {
   background-position:
     left 9px center,
