@@ -180,6 +180,24 @@ test('selection filters the Learn menu independently from navigation language', 
   expect(screen.getByRole('link', { name: 'Learn' })).toHaveAttribute('href', '/learn');
   expect(screen.getByText('Text')).toBeInTheDocument();
 });
+test.each(['horizontal', 'vertical'] as const)('keeps Psalm 151 melody marks in %s without shifting targets', (view) => {
+  const note = view === 'horizontal' ? 'x' : 'oo';
+  const span = (ink: string) => '<span class="HazzatFont">' + ink + '</span>';
+  const rows = notation(
+    span('[' + note + ' (' + note + ')2]!<br><br>') + span('[...]!<br><br>') + span(note),
+    view,
+    false,
+  );
+  expect(rows[0].score).toMatchObject([
+    { group: 0, glyphs: [], marks: '[' },
+    { group: 1, marks: '(' },
+    ' ',
+    { group: 2, marks: ')2]!' },
+  ]);
+  expect(rows[1].score).toEqual([{ group: 0, glyphs: [], marks: '[...]!' }]);
+  expect(rows[2].score).toMatchObject([{ group: 3 }]);
+});
+
 test('Meghalo xSxS follows the same two straight strokes and final wave as ppP', () => {
   const horizontal = notation('<span class="HazzatFont">xSxS z</span>', 'horizontal', false);
   expect(horizontal[0].score).toMatchObject([
