@@ -1,3 +1,4 @@
+import { melodyLinks } from '../../vendor/learning/renderer';
 import { motion } from '../../vendor/learning/motion';
 import { preferredView } from '../../vendor/learning/discovery';
 import { createHash, webcrypto } from 'node:crypto';
@@ -194,6 +195,8 @@ test.each(['horizontal', 'vertical'] as const)('keeps Psalm 151 melody marks in 
     ' ',
     { group: 2, marks: ')2]!' },
   ]);
+  expect(rows[1].blankLinesBefore).toBe(1);
+  expect(rows[2].blankLinesBefore).toBe(1);
   expect(rows[1].score).toEqual([{ group: 0, glyphs: [], marks: '[...]!' }]);
   expect(rows[2].score).toMatchObject([{ group: 3 }]);
 });
@@ -371,4 +374,22 @@ test('a direct recording link selects by slug and never substitutes an unavailab
     pause.mockRestore();
     load.mockRestore();
   }
+});
+
+test.each(['horizontal', 'vertical'] as const)('seeks to each printed %s return in playback order', format => {
+  const groups = [1, 2, 2, 3, 1, 2, 2, 4, 1, 2, 2];
+  const score = {
+    ...doc,
+    boundaries: groups.map((_, i) => ({ id: String(i), timeMs: i * 100 })),
+    mappings: groups.map((group, i) => ({
+      format, id: String(i), start: String(i), end: String(i + 1),
+      target: { kind: 'stroke' as const, group, stroke: 1 },
+    })),
+  };
+  const marks = [
+    { after: 0, symbol: '[' }, { after: 2, symbol: ']!' },
+    { after: 3, symbol: '[...]!' }, { after: 4, symbol: '[...]!' },
+  ];
+  const links = melodyLinks(score, format, marks);
+  expect([3, 2, 0, 1].map(i => links.get(i)?.id)).toEqual(['8', '4', '0', '0']);
 });
