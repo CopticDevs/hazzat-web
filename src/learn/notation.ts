@@ -138,6 +138,9 @@ export function notation(value: string, format: 'horizontal' | 'vertical', arabi
       if (i) flush();
       if (!piece) return;
       const symbols = piece.replace(/\s/g, '');
+      // Brackets can start a line or stand alone. Use the score font without
+      // assigning a timed stroke or changing any one-based source address.
+      if (!last && symbols.startsWith('[')) score.push({ group: 0, glyphs: [], marks: symbols });
       if (symbols && last) {
         if (lyrics) {
           last.beforeMark = (last.beforeMark ?? '') + lyrics;
