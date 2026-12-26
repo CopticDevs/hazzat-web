@@ -119,14 +119,17 @@ export function notation(value: string, format: 'horizontal' | 'vertical', arabi
     groups.set(span, list);
   });
   const paragraphs: Paragraph[] = [];
+  let blanks = 0;
   let score: (Group | string)[] = [],
     lyrics = '',
     instruction = '',
     last: Group | undefined;
   function flush() {
     if (lyrics.trim()) score.push(lyrics);
-    if (score.length || instruction)
-      paragraphs.push({ paragraph: paragraphs.length + 1, score, instruction });
+    if (score.length || instruction) {
+      paragraphs.push({ paragraph: paragraphs.length + 1, score, instruction, ...(blanks ? {blankLinesBefore: blanks} : {}) });
+      blanks = 0;
+    } else if (paragraphs.length) blanks++;
     score = [];
     lyrics = '';
     instruction = '';

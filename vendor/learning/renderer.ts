@@ -18,12 +18,54 @@ export interface Group {
 }
 export interface Paragraph {
   paragraph: number;
+  blankLinesBefore?: number;
   instruction?: string;
   heading?: string;
   translations?: Partial<Record<Language,string>>;
   text?: string;
   score?: readonly (string | Group)[];
 }
+// A reference belongs to the return immediately after its printed neighbour.
+// Matching the transition avoids counting inner repeats or assigning a missing
+// return to the next occurrence of the same melody.
+export function melodyLinks(doc: Timeline, view: View, marks: readonly {after:number; symbol:string}[]) {
+  const links = new Map<number, Timeline['mappings'][number]>();
+  if (!marks.length) return links;
+  const times = new Map(doc.boundaries.map(b => [b.id,b.timeMs]));
+  const sequence = doc.mappings.flatMap(m => m.format === view && m.target.kind === 'stroke'
+    ? [{m,group:m.target.group,stroke:m.target.stroke}] : [])
+    .sort((a,b)=>times.get(a.m.start)!-times.get(b.m.start)!);
+  const melodies = new Map<string,number>();
+  const openings: number[] = [];
+  const used = new Set<string>();
+  marks.forEach(({after,symbol},i)=>{
+    if (symbol === '[') { openings.push(i); return; }
+    const number = symbol.slice(-1);
+    if (symbol.startsWith(']')) {
+      const opening = openings.pop();
+      if (opening === undefined) return;
+      const first = marks[opening]!.after+1;
+      melodies.set(number,first);
+      const original = sequence.find((x,j)=>x.group===first && x.stroke===1 &&
+        (!j || sequence[j-1]!.group===first-1));
+      if (original) {
+        links.set(opening,original.m);
+        links.set(i,original.m);
+        used.add(original.m.id);
+      }
+      return;
+    }
+    const first = melodies.get(number);
+    const hit = sequence.find((x,j)=>x.group===first && x.stroke===1 &&
+      sequence[j-1]?.group===after && !used.has(x.m.id));
+    if (hit) {
+      links.set(i,hit.m);
+      used.add(hit.m.id);
+    }
+  });
+  return links;
+}
+
 export interface RenderOptions {
   transport: Transport;
   viewport: HTMLElement;
@@ -125,7 +167,10 @@ export async function mountReader(options: RenderOptions) {
     el.dir = 'auto';
     sheet.append(el);
   };
+  const marks: {after:number; symbol:string; el:HTMLElement}[] = [];
+  let previousGroup = 0;
   for (const p of paragraphs) {
+    for (let i=0;i<(p.blankLinesBefore ?? 0);i++) sheet.append(dom.createElement('br'));
     if (p.instruction) label(p.instruction,'instruction');
     if (p.heading) label(p.heading,'heading');
     const line = dom.createElement('div');
@@ -148,6 +193,7 @@ export async function mountReader(options: RenderOptions) {
       if (!line.childElementCount) line.remove();
       continue;
     }
+    line.style.textAlign = 'start';
     // Keep contiguous stacks with their lyric until a run exceeds the viewport.
     let run: HTMLElement | undefined;
     for (const item of p.score ?? []) {
@@ -171,6 +217,7 @@ export async function mountReader(options: RenderOptions) {
         el.style.color = 'var(--learning-accent)';
         el.textContent = value;
         group.append(el);
+        return el;
       }
       mark(item.pitch);
       let index = 1;
@@ -187,7 +234,11 @@ export async function mountReader(options: RenderOptions) {
         if (!drawing.paths) index += glyph.vibrated.length;
       }
       if (item.beforeMark) group.append(item.beforeMark);
-      mark(item.marks);
+      if (item.group) previousGroup = item.group;
+      for (const part of item.marks?.split(/(\[\.\.\.\][!@#$%^&]|\[|\][!@#$%^&])/g) ?? []) {
+        const el = mark(part);
+        if (el && (part.startsWith('[') || part.startsWith(']'))) marks.push({after:previousGroup,symbol:part,el});
+      }
       group.append(item.after ?? '');
     }
   }
@@ -202,6 +253,24 @@ export async function mountReader(options: RenderOptions) {
   if (options.onSeek || options.onSelect) {
     const {onSeek, onSelect} = options;
     const times = new Map(doc.boundaries.map(b => [b.id,b.timeMs]));
+    for (const [i,mapping] of melodyLinks(doc,view,marks)) {
+      const {el} = marks[i]!;
+      const start = times.get(mapping.start)!;
+      el.tabIndex = 0;
+      el.setAttribute('role','button');
+      el.setAttribute('aria-label',Math.floor(start/60000)+':'+String(Math.floor(start/1000)%60).padStart(2,'0'));
+      el.style.cursor = 'pointer';
+      el.onclick = () => {
+        if (onSelect) onSelect([mapping.id]);
+        else onSeek?.(start,times.get(mapping.end)!);
+      };
+      el.onkeydown = event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        event.stopPropagation();
+        el.click();
+      };
+    }
     const hits = new Map<HTMLElement, {id:string;target:Target;ms:number;end:number}[]>();
     for (const mapping of doc.mappings) {
       const target = targets.get(mapping.id);
@@ -256,7 +325,7 @@ export async function mountReader(options: RenderOptions) {
     laser.hidden = !frame;
     if (!frame) { previous = ''; return; }
     const box = sheet.getBoundingClientRect();
-    laser.style.opacity = String(media.paused && options.onSelect ? 1 : frame.opacity);
+    laser.style.opacity = String(media.paused ? 1 : frame.opacity);
     laser.style.transform = `translate(${frame.x-box.left}px,${frame.y-box.top}px) translate(-50%,-50%)`;
     if (follow && previous !== frame.mapping.id) {
       const y = frame.y - viewport.getBoundingClientRect().top;
