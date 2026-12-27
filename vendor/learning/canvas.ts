@@ -43,6 +43,28 @@ export function drawGlyph(parent: HTMLElement, font: string, glyph: Glyph,
   const pixels = () => ctx.getImageData(0,0,canvas.width,canvas.height);
   let paths = traceInk(pixels(),glyph,vertical,rtl);
   if (display !== glyph.code) paint(accent);
+  // The lower dashes of zzddzz share a row. Internal pitch arrows in
+  // zz+ddz and x+gg cross the upper rows. Trace each timed run in its
+  // original font position, leaving the arrow visible but untimed.
+  if (!paths && !vertical && !rtl && glyph.vibrated.length === 3) {
+    const runs = glyph.code === 'zzddzz' ? ['zz','dd','zz']
+      : glyph.code === 'zz+ddz' ? ['zz','+','dd','z']
+      : glyph.code === 'x+gg' ? ['x','+','gg'] : [];
+    const traced: Path[] = [];
+    let prefix = '';
+    for (const run of runs) {
+      if (run !== '+') {
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.fillText(run,left+ctx.measureText(prefix).width,baseline);
+        const part = traceInk(pixels(),{code:run,vibrated:run === 'x' ? [false,false] : [false]},false,false);
+        if (!part) break;
+        traced.push(...part);
+      }
+      prefix += run;
+    }
+    if (runs.length) paint(accent);
+    if (traced.length === 3) paths = traced;
+  }
   // In Ad and ASf the last straight dash touches the preceding wave.
   // Isolate the two original font runs on the same baseline for hit testing.
   if (!paths && !vertical && !rtl && (glyph.code === 'Ad' || glyph.code === 'ASf')) {
