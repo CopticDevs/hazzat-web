@@ -7,6 +7,7 @@ import type { Group, Paragraph } from '../../vendor/learning/renderer';
 const special: Record<string, number> = {
   'xS S': 3,
   xSxS: 3,
+  zzA: 2,
   Ad: 1,
   ASf: 2,
   'S S': 1,
@@ -110,6 +111,7 @@ export function notation(value: string, format: 'horizontal' | 'vertical', arabi
       const vibrated = Array.from({ length: vertical ? 1 : count }, (_, index) => {
         if (vertical) return /[IOP><؛]/.test(code);
         if (code === 'xSxS') return index === 2;
+        if (code === 'zzA') return index === 1; // Long straight stroke followed by a wave (pO).
         return /[ASDFGىرؤءئ]/.test(code);
       });
       return { code, mark: item.slice(code.length), vibrated };

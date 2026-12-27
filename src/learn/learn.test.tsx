@@ -393,3 +393,14 @@ test.each(['horizontal', 'vertical'] as const)('seeks to each printed %s return 
   const links = melodyLinks(score, format, marks);
   expect([3, 2, 0, 1].map(i => links.get(i)?.id)).toEqual(['8', '4', '0', '0']);
 });
+
+test.each(['zzA', '+zzA', '-zzA'])('Ke Ipertou %s traces a straight stroke followed by a wave', code => {
+  const h = notation('<span class="HazzatFont">' + code + ' z</span>', 'horizontal', false);
+  expect(h[0].score).toMatchObject([
+    { group: 1, glyphs: [{ code: 'zzA', vibrated: [false, true] }] },
+    ' ',
+    { group: 2, glyphs: [{ code: 'z', vibrated: [false] }] },
+  ]);
+  const v = notation('<span class="HazzatFont">pO</span>', 'vertical', false);
+  expect(v[0].score).toMatchObject([{ glyphs: [{ vibrated: [false] }, { vibrated: [true] }] }]);
+});
