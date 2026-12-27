@@ -404,3 +404,31 @@ test.each(['zzA', '+zzA', '-zzA'])('Ke Ipertou %s traces a straight stroke follo
   const v = notation('<span class="HazzatFont">pO</span>', 'vertical', false);
   expect(v[0].score).toMatchObject([{ glyphs: [{ vibrated: [false] }, { vibrated: [true] }] }]);
 });
+
+test('catalog stacks preserve straight, wave and raised lanes in sung order', () => {
+  const cases = [
+    ['dd', 'p'], ['ss', 'p'], ['xSxS S', 'ppPk'], ['zA', 'oO'], ['+zzzA', 'pkO'],
+    ['zAzA', 'pP'], ['zzAS', 'pOO'], ['Ad', 'Oo'], ['ASf', 'OOo'], ['xS', 'ooO'],
+    ['xS S', 'ooP'], ['xwS S', 'ooP'], ['zA A', 'oP'], ['zA A A', 'oPk'],
+    ['zz+ddz', 'pp+o'], ['zzddzz', 'ppp'], ['x+gg', 'oop+'],
+  ];
+  for (const [raw, vertical] of cases) {
+    const line = notation('<span class="HazzatFont">' + raw + ' z</span>', 'horizontal', false);
+    const vibrated = Array.from(vertical.replace(/[k+]/g, ''), x => /[OP]/.test(x));
+    expect(line[0].score).toMatchObject([
+      { group: 1, glyphs: [{ code: raw.replace(/^\+/, ''), vibrated }] },
+      ' ',
+      { group: 2 },
+    ]);
+  }
+});
+
+test('a pitch cue keeps its ink and the next note keeps its physical address', () => {
+  const ink = (value: string) => '<span class="HazzatFont">' + value + '</span>';
+  expect(notation('a' + ink('+') + 'b' + ink('z'), 'horizontal', false)[0].score).toMatchObject([
+    { group: 0, pitch: '+', before: 'a' }, { group: 1, before: 'b' },
+  ]);
+  expect(notation('a' + ink('o+') + 'b' + ink('o'), 'vertical', false)[0].score).toMatchObject([
+    { group: 1 }, { group: 2, before: 'b' },
+  ]);
+});

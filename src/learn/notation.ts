@@ -2,26 +2,39 @@
 // Playback omits editor events. Wave flags come from the published glyphs.
 import type { Group, Paragraph } from '../../vendor/learning/renderer';
 
-// Counts follow the source-group conventions of hazzat-sync/notation.py.
-// Spaces between repeated wave columns extend the same group.
-const special: Record<string, number> = {
-  'xS S': 3,
-  xSxS: 3,
-  zzA: 2,
-  Ad: 1,
-  ASf: 2,
-  'S S': 1,
-  'xwS S': 3,
-  'zA A': 2,
-  'zA A A': 2,
-  zzddzz: 3,
-  'zz+ddz': 3,
-  'x+gg': 3,
-  'ى ى': 1,
+// Reviewed mixed columns in sung order, using the corresponding vertical
+// drawing units. A trailing k extends a stroke. Only capitals are waves.
+const readings: Record<string, string> = {
+  'xS S': 'ooP',
+  xS: 'ooO',
+  xSxS: 'ppP',
+  'xSxS S': 'ppPk',
+  'xwS S': 'ooP',
+  zA: 'oO',
+  zzA: 'pO',
+  zzzA: 'pkO',
+  zAzA: 'pP',
+  zzAS: 'pOO',
+  Ad: 'Oo',
+  ASf: 'OOo',
+  'S S': 'P',
+  'zA A': 'oP',
+  'zA A A': 'oPk',
+  dd: 'p',
+  ss: 'p',
+  zzddzz: 'ppp',
+  'zz+ddz': 'pp+o',
+  'x+gg': 'oop+',
+  'ى ى': 'P',
 };
+
+export function horizontalWave(code: string, index: number) {
+  if (Object.hasOwn(readings, code)) return /[IOP]/.test(readings[code].replace(/[k+-]/g, '')[index]);
+  return /[ASDFGىرؤءئ]/.test(code);
+}
 function width(raw: string, arabic: boolean) {
   const key = raw.replace(/^[+-]/, '');
-  if (Object.hasOwn(special, key)) return special[key];
+  if (Object.hasOwn(readings, key)) return readings[key].replace(/[k+-]/g, '').length;
   if (!arabic && /^A(?:S(?:D(?:FG?)?)?)?$/.test(key.split(' ')[0])) return key.split(' ')[0].length;
   const [normal, short, extensions, waves] = arabic
     ? ['منتاخهع', '/،ـأ×÷‘', 'ميسشقث', 'ىرؤءئ']
@@ -52,11 +65,6 @@ function scoreGroups(
     for (let i = 0; i < tokens.length; i += 2) {
       let raw = tokens[i];
       if (!raw) continue;
-      // In O Lord the isolated dd between ensemble marks is one long stroke.
-      if (!vertical && !arabic && raw === 'dd' && tokens.slice(i - 2, i + 3).join('') === 'zz.dd.v') {
-        visit(span, raw, 1);
-        continue;
-      }
       if (vertical) {
         const notes = raw.match(arabic ? /[دجح><؛]و?[+-]?/g : /[iopIOP]k?[+-]?/g);
         if (!notes || notes.join('') !== raw) throw Error('Unrecognized Vertical Hazzat group ' + raw);
@@ -72,13 +80,13 @@ function scoreGroups(
       } else
         for (const size of [4, 2]) {
           const candidate = tokens.slice(i, i + size + 1).join('');
-          if (i + size < tokens.length && Object.hasOwn(special, candidate.replace(/^[+-]/, ''))) {
+          if (i + size < tokens.length && Object.hasOwn(readings, candidate.replace(/^[+-]/, ''))) {
             raw = candidate;
             i += size;
             break;
           }
         }
-      for (const part of Object.hasOwn(special, raw) ? [raw] : raw.split(/(?<=[^+-])(?=[+-])/)) {
+      for (const part of Object.hasOwn(readings, raw.replace(/^[+-]/, '')) ? [raw] : raw.split(/(?<=[^+-])(?=[+-])/)) {
         const n = width(part, arabic);
         if (n) {
           visit(span, part, n);
@@ -107,13 +115,9 @@ export function notation(value: string, format: 'horizontal' | 'vertical', arabi
       : [raw.slice(pitch.length)];
     const glyphs = codes.map((item) => {
       const code = vertical ? item.replace(/[+-]$/, '') : item;
-      // In xSxS the wave sits above two straight strokes (vertical ppP).
-      const vibrated = Array.from({ length: vertical ? 1 : count }, (_, index) => {
-        if (vertical) return /[IOP><؛]/.test(code);
-        if (code === 'xSxS') return index === 2;
-        if (code === 'zzA') return index === 1; // Long straight stroke followed by a wave (pO).
-        return /[ASDFGىرؤءئ]/.test(code);
-      });
+      const vibrated = Array.from({ length: vertical ? 1 : count }, (_, index) =>
+        vertical ? /[IOP><؛]/.test(code) : horizontalWave(code, index),
+      );
       return { code, mark: item.slice(code.length), vibrated };
     });
     const list = groups.get(span) ?? [];
@@ -145,7 +149,11 @@ export function notation(value: string, format: 'horizontal' | 'vertical', arabi
       const symbols = piece.replace(/\s/g, '');
       // Brackets can start a line or stand alone. Use the score font without
       // assigning a timed stroke or changing any one-based source address.
-      if (!last && symbols.startsWith('[')) score.push({ group: 0, glyphs: [], marks: symbols });
+      if (!vertical && /^[+-]$/.test(symbols)) {
+          score.push({ group: 0, before: lyrics, pitch: symbols, glyphs: [] });
+          lyrics = '';
+          last = undefined;
+      } else if (!last && symbols.startsWith('[')) score.push({ group: 0, glyphs: [], marks: symbols });
       if (symbols && last) {
         if (lyrics) {
           last.beforeMark = (last.beforeMark ?? '') + lyrics;
