@@ -548,10 +548,10 @@
   background-color: color-mix(in srgb, var(--control) 23%, transparent) !important;
   border-radius: 3px;
 }
-.learn-score.selecting .target-selection:not(.stack-trace) {
+.learn-score .target-selection:not(.stack-trace) {
   outline: 2px solid var(--control);
 }
-.learn-score.selecting .stack-trace {
+.learn-score .stack-trace {
   color: var(--surface);
   filter: drop-shadow(0 0 1px var(--control));
 }

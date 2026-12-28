@@ -1,5 +1,5 @@
 import { pageFollow } from './pageFollow';
-import { useContext, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useContext, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { mountReader } from '../../vendor/learning/renderer';
 import type { Transport } from '../../vendor/learning/clock';
 import type { Take } from '../../vendor/learning/practice';
@@ -67,7 +67,6 @@ export default function Score({
     reader.current?.setAppearance({ accent: accentRef.current, laser: pointer.current });
   }, [color, laser.size, reader]);
   const targets = useMemo(() => {
-    if (!picking) return [];
     const times = new Map(take.doc.boundaries.map(b => [b.id, b.timeMs]));
     return selectionCues(take.doc.mappings.filter(m => m.format === view)
       .map(m => ({
@@ -75,27 +74,38 @@ export default function Score({
         ...(m.target.kind === 'stroke' ? { group: m.target.group, stroke: m.target.stroke } : {}),
       }))
       .sort((a, b) => a.start - b.start));
-  }, [picking, take, view]);
+  }, [take, view]);
   seek.current = (start, end) => {
-    const unit = targets.find(t => t.start <= start && t.end >= end);
+    const unit = picking ? targets.find(t => t.start <= start && t.end >= end) : undefined;
     onSeek(unit?.start ?? start, unit?.end ?? end);
   };
   const cursor = useRef(-1);
+  const announcement = useRef<HTMLSpanElement>(null);
+  const clearCursor = useCallback(() => {
+    cursor.current = -1;
+    reader.current?.selectTarget();
+    if (announcement.current) announcement.current.textContent = '';
+  }, [reader]);
+  function leaveScore() {
+    if (picking || cursor.current < 0) return;
+    clearCursor();
+    reader.current?.resumeFollow();
+  }
   const [activeReader, setActiveReader] = useState<Reader>();
   useLayoutEffect(() => {
     if (picking) viewport.current?.focus({ preventScroll: true });
   }, [picking]);
   useLayoutEffect(() => {
     if (!activeReader || reader.current !== activeReader) return;
-    activeReader.selectTarget();
-    cursor.current = selected ? targets.findIndex(t => t.end === selected.end) : -1;
+    clearCursor();
+    cursor.current = picking && selected ? targets.findIndex(t => t.end === selected.end) : -1;
     if (!picking) {
       activeReader.selectRange(selected?.start, selected?.end);
       return;
     }
     activeReader.selectRange();
     return previewRange(viewport.current!, activeReader, targets, selected, complete);
-  }, [activeReader, reader, selected, targets, picking, complete, view]);
+  }, [activeReader, reader, selected, targets, picking, complete, view, clearCursor]);
   useLayoutEffect(() => {
     const abort = new AbortController();
     const node = viewport.current!;
@@ -164,27 +174,51 @@ export default function Score({
   }, [warning, view]);
   return (
     <>
-      {picking && <span hidden id={keyboardHelp}>{words.keyboard}</span>}
+      <span hidden id={keyboardHelp}>{picking ? words.keyboard : words.keyboardSeek}</span>
+      <span className="visually-hidden" role="status" ref={announcement} />
       {warning && <p role="status">{words.score}</p>}
       <div
         className={picking ? "learn-score selecting" : "learn-score"}
         tabIndex={0}
         aria-label={words[view]}
         role="region"
-        aria-describedby={picking ? keyboardHelp : undefined}
+        aria-describedby={keyboardHelp}
+        onBlur={leaveScore}
+        onPointerDown={() => { if (!picking && cursor.current >= 0) clearCursor(); }}
         onKeyDown={event => {
-          if (!targets.length || !reader.current) return;
+          if (!targets.length || !reader.current || event.target !== event.currentTarget ||
+              event.altKey || event.ctrlKey || event.metaKey) return;
+          if (!picking && event.key === 'Escape') {
+            event.preventDefault();
+            clearCursor();
+            reader.current.resumeFollow();
+            return;
+          }
           const forward = take.doc.language === 'arabic' ? 'ArrowLeft' : 'ArrowRight';
           if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
             event.preventDefault();
-            const next = cursor.current < 0 ? targets.findIndex(t => t.end > ms)
-              : cursor.current + (event.key === forward ? 1 : -1);
+            const step = event.key === forward ? 1 : -1;
+            let next = cursor.current + step;
+            if (cursor.current < 0) {
+              // In a gap, move to the nearest cue in the requested direction.
+              next = targets.findIndex(t => t.end > ms);
+              if (next < 0) next = targets.length;
+              else if (!picking && targets[next].start <= ms) next += step;
+              else if (!picking && step < 0) next--;
+            }
+            if (!picking) reader.current.suspendFollow();
             cursor.current = Math.max(0, Math.min(next, targets.length - 1));
-            reader.current.selectTarget(targets[cursor.current].ids[0]);
+            const target = targets[cursor.current];
+            reader.current.selectTarget(target.ids[0]);
+            if (announcement.current) {
+              announcement.current.textContent = words[view] + ' ' + words.number(cursor.current + 1)
+                + ', ' + words.rangeTime(target.start, target.end);
+            }
             viewport.current?.querySelector('.target-selection')?.scrollIntoView({ block: 'center' });
           } else if (event.key === 'Enter' && targets[cursor.current]) {
             event.preventDefault();
             const target = targets[cursor.current];
+            if (!picking) clearCursor();
             seek.current(target.start, target.end);
           }
         }}
