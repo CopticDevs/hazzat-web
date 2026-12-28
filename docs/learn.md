@@ -2,6 +2,8 @@
 
 Append `/learn` to a hymn or service URL. The service view lists hymns in service order. Select a title to expand its score and stop the previous recording. Collapse the open hymn to pause and return to the list. The page scrolls as a whole in both service and individual hymn views. The path identifies the view, variation and recording. A service link can also identify the hymn. No playback position is saved or shared.
 
+During playback or while paused, Tab to the score. Use the left and right arrows to browse timed syllables or Hazzat groups without moving the audio. Right moves forward for Coptic and English. Left moves forward for Arabic. Press Enter to seek to the highlighted unit or Escape to follow the laser again. Tab leaves the score without seeking.
+
 Choose **Practice section → Select a part of the hymn** to pause and select two Hazzat groups or text syllables. Both endpoints are included. Select the same unit twice to loop it alone. A third tap begins a new selection. With the score focused, use the left and right arrows and Enter to choose each endpoint. **Repeat selection** starts playback. **Cancel** or Escape leaves the playback position unchanged.
 
 The normal v6 provider reads the optional learning index only when a service advertises learning. Sessions and playback documents are loaded on entering Learn. The release controls order, title, chanter, eligible recordings and allowed formats. The client also checks placement bindings, playback digest, audio identity and sung-language source hashes. The audio streams from the immutable public asset path. A missing index leaves the ordinary formats available.
