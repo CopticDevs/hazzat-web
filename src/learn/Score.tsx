@@ -40,6 +40,7 @@ export default function Score({
   const keyboardHelp = useId();
   const viewport = useRef<HTMLDivElement>(null);
   const seek = useRef(onSeek);
+  const [outside, setOutside] = useState(false);
   const [follow, setFollow] = useState(true);
   const page = useRef<ReturnType<typeof pageFollow>>();
   const firstRender = useRef(true);
@@ -47,6 +48,7 @@ export default function Score({
   useLayoutEffect(() => {
     const jump = Math.abs(ms - previous.current) > 400;
     previous.current = ms;
+    page.current?.update(follow);
     if (follow && ms > 0) page.current?.reveal(jump || transport.media.paused);
   }, [ms, follow, transport]);
   const [warning, setWarning] = useState(false);
@@ -110,6 +112,7 @@ export default function Score({
           : hazzatFontColor;
     accentRef.current = accent;
     setFollow(true);
+    setOutside(false);
     setWarning(false);
     let mounted: Reader | undefined;
     const warn = () => {
@@ -138,7 +141,7 @@ export default function Score({
         }
         reader.current = mounted = r;
         r.setAppearance({ accent, laser: pointer.current });
-        page.current = pageFollow(node, () => r.suspendFollow());
+        page.current = pageFollow(node, () => r.suspendFollow(), setOutside);
         // Wait until the sheet has height before positioning a newly opened hymn.
         if (firstRender.current) {
           firstRender.current = false;
@@ -188,7 +191,7 @@ export default function Score({
         ref={viewport}
         style={{ fontSize: size, color: readerColor(contentFontColor) }}
       />
-      {!picking && !follow && ms > 0 && (
+      {!picking && !follow && outside && ms > 0 && (
         <button
           className="learn-follow"
           onClick={() => {
