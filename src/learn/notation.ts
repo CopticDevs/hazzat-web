@@ -65,6 +65,8 @@ function scoreGroups(
     for (let i = 0; i < tokens.length; i += 2) {
       let raw = tokens[i];
       if (!raw) continue;
+      // The Pauline descending instruction follows the count, outside the repeated notes.
+      if (vertical && raw === '-' && tokens[i - 1] === '4' && tokens[i - 2] === '' && tokens[i - 3] === ')') continue;
       if (vertical) {
         const notes = raw.match(arabic ? /[دجح><؛]و?[+-]?/g : /[iopIOP]k?[+-]?/g);
         if (!notes || notes.join('') !== raw) throw Error('Unrecognized Vertical Hazzat group ' + raw);
@@ -153,7 +155,7 @@ export function notation(value: string, format: 'horizontal' | 'vertical', arabi
           score.push({ group: 0, before: lyrics, pitch: symbols, glyphs: [] });
           lyrics = '';
           last = undefined;
-      } else if (!last && symbols.startsWith('[')) score.push({ group: 0, glyphs: [], marks: symbols });
+      } else if (!last && (symbols.startsWith('[') || symbols.startsWith('('))) score.push({ group: 0, glyphs: [], marks: symbols });
       if (symbols && last) {
         if (lyrics) {
           last.beforeMark = (last.beforeMark ?? '') + lyrics;
