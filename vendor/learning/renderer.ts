@@ -307,7 +307,7 @@ export async function mountReader(options: RenderOptions) {
         const visits = choices.filter(c => c.target === hit!.target);
         if (onSelect) onSelect(visits.map(c => c.id));
         else if (onSeek) {
-          const visit = view === 'text' ? hit : nearestVisit(visits,transport.positionMs) ?? hit;
+          const visit = nearestVisit(visits,transport.positionMs) ?? hit;
           onSeek(visit.ms,visit.end);
         }
       };
