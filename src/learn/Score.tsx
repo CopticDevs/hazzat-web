@@ -135,6 +135,7 @@ export default function Score({
       viewport: node,
       signal: abort.signal,
       paragraphs: take.paragraphs[view]!,
+      fadeUnrecorded: true,
       appearance: { accent, laser: pointer.current },
       translations,
       smartWrap: true,

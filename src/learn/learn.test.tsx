@@ -432,3 +432,14 @@ test('a pitch cue keeps its ink and the next note keeps its physical address', (
     { group: 1 }, { group: 2, before: 'b' },
   ]);
 });
+
+test.each(['horizontal', 'vertical'] as const)('keeps line-leading parentheses untimed in %s', view => {
+    const ink = view === 'horizontal' ? 'x' : 'oo';
+    const rows = notation('<span class="HazzatFont">' + ink + '<br>(' + ink + '.)2</span>', view, false);
+    expect(rows[1].score).toMatchObject([{ group: 0, marks: '(' }, { group: 2, marks: '.)2' }]);
+});
+test('the descending instruction after a fourfold repeat adds no vertical stroke', () => {
+    const rows = notation('<span class="HazzatFont">(oo.)4-<br>o</span>', 'vertical', false);
+    expect(rows[0].score).toMatchObject([{ group: 0, marks: '(' }, { group: 1, marks: '.)4-' }]);
+    expect(rows[1].score).toMatchObject([{group: 2}]);
+});

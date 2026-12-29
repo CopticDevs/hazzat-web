@@ -76,6 +76,7 @@ export interface RenderOptions {
   scoreFamily?: string;
   translations?: readonly Language[];
   smartWrap?: boolean;
+  fadeUnrecorded?: boolean;
   onSeek?: (ms: number, endMs: number) => void;
   /** Editors can disambiguate several occurrences of the same printed target. */
   onSelect?: (mappingIds: string[]) => void;
@@ -311,6 +312,20 @@ export async function mountReader(options: RenderOptions) {
         }
       };
     }
+  }
+  if (options.fadeUnrecorded) {
+    // Coverage belongs to this recording and view. Preserve lines containing
+    // even one timed stroke, text cue or playable melody reference.
+    const activeLines = new Set<Element>();
+    function include(el?: HTMLElement) {
+      const line = el?.closest('.notation,.verse');
+      if (line) activeLines.add(line);
+    }
+    for (const target of targets.values()) include(target.canvas ?? target.highlight);
+    for (const {el} of marks) if (el.hasAttribute('role')) include(el);
+    sheet.querySelectorAll<HTMLElement>('.notation,.verse').forEach(line => {
+      if (!activeLines.has(line)) line.style.opacity = '0.55';
+    });
   }
   sheet.append(laser);
   viewport.replaceChildren(sheet);
