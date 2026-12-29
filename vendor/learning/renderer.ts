@@ -39,13 +39,13 @@ export function melodyLinks(doc: Timeline, view: View, marks: readonly {after:nu
   const openings: number[] = [];
   const used = new Set<string>();
   marks.forEach(({after,symbol},i)=>{
-    if (symbol === '[') { openings.push(i); return; }
+    if (symbol === '[' || symbol === '(') { openings.push(i); return; }
     const number = symbol.slice(-1);
-    if (symbol.startsWith(']')) {
+    if (symbol.startsWith(']') || symbol.startsWith(')')) {
       const opening = openings.pop();
       if (opening === undefined) return;
       const first = marks[opening]!.after+1;
-      melodies.set(number,first);
+      if (symbol.startsWith(']') && !/\d/.test(number)) melodies.set(number,first);
       const original = sequence.find((x,j)=>x.group===first && x.stroke===1 &&
         (!j || sequence[j-1]!.group===first-1));
       if (original) {
@@ -137,6 +137,17 @@ function textTargets(doc: Timeline, paragraph: number, line: HTMLElement, value:
     for (const id of ids) targets.set(id,target);
   }
   line.append(characters.slice(cursor).join(''));
+}
+
+/** Resolve a printed stroke at click time, including a shared end/start boundary. */
+export function nearestVisit<T extends {ms:number;end:number}>(visits: readonly T[], ms: number) {
+  let best: T | undefined, distance = Infinity;
+  for (const visit of visits) {
+    if (visit.ms <= ms && ms < visit.end) return visit;
+    const gap = Math.max(visit.ms-ms,ms-visit.end);
+    if (gap < distance) { distance = gap; best = visit; }
+  }
+  return best;
 }
 
 /** Attach to a dedicated, scrollable reader. The host owns controls and the audio node. */
@@ -235,9 +246,9 @@ export async function mountReader(options: RenderOptions) {
       }
       if (item.beforeMark) group.append(item.beforeMark);
       if (item.group) previousGroup = item.group;
-      for (const part of item.marks?.split(/(\[\.\.\.\][!@#$%^&]|\[|\][!@#$%^&])/g) ?? []) {
+      for (const part of item.marks?.split(/(\[\.\.\.\][!@#$%^&]|\[|\][!@#$%^&2-9]|\(|\)[2-9])/g) ?? []) {
         const el = mark(part);
-        if (el && (part.startsWith('[') || part.startsWith(']'))) marks.push({after:previousGroup,symbol:part,el});
+        if (el && /^[()[\]]/.test(part)) marks.push({after:previousGroup,symbol:part,el});
       }
       group.append(item.after ?? '');
     }
@@ -292,8 +303,12 @@ export async function mountReader(options: RenderOptions) {
           if (distance < best) { best = distance; hit = choice; }
         }
         if (!hit) return;
-        if (onSelect) onSelect(choices.filter(c => c.target === hit!.target).map(c => c.id));
-        else onSeek?.(hit.ms,hit.end);
+        const visits = choices.filter(c => c.target === hit!.target);
+        if (onSelect) onSelect(visits.map(c => c.id));
+        else if (onSeek) {
+          const visit = view === 'text' ? hit : nearestVisit(visits,transport.positionMs) ?? hit;
+          onSeek(visit.ms,visit.end);
+        }
       };
     }
   }
