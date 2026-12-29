@@ -68,15 +68,20 @@ export default function Player({
   function choose(next: Entry, t: Take, v: View) {
     navigate(next, t.doc.recordingId, v);
   }
-  function changeRecording(next: Take, accepted?: number) {
+  function changeRecording(next: Take, accepted?: Extract<SwitchPlan, { kind: 'offer' }>) {
     const shared = available.filter((v) => views(next).includes(v));
     const result = planSwitch(doc, next.doc, view, transport!.positionMs, shared);
-    if (accepted === undefined && result.kind !== 'match') {
+    // Playback may have advanced while the learner considered the offer.
+    if (
+      result.kind === 'unavailable' ||
+      (result.kind === 'offer' &&
+        (result.passage.id !== accepted?.passage.id || result.direction !== accepted.direction))
+    ) {
       setOffer({ next, plan: result });
       return;
     }
-    const position = accepted ?? (result.kind === 'match' ? result.timeMs : 0);
-    activate(next, position, !audio.paused);
+    setOffer(undefined);
+    activate(next, result.timeMs, !audio.paused);
     choose(entry, next, view);
     trackAnalyticsEvent('learn_switch', { recording_id: next.doc.recordingId });
   }
@@ -243,7 +248,7 @@ export default function Player({
                       <button
                         onClick={() => {
                           if (offerSwitch.plan.kind === 'offer')
-                            changeRecording(offerSwitch.next, offerSwitch.plan.timeMs);
+                            changeRecording(offerSwitch.next, offerSwitch.plan);
                         }}
                       >
                         {w[offerSwitch.plan.direction]}
