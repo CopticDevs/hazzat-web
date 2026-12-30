@@ -223,6 +223,7 @@ export default function Score({
             seek.current(target.start, target.end);
           }
         }}
+        data-view={view}
         ref={viewport}
         style={{ fontSize: size, color: readerColor(contentFontColor) }}
       />
