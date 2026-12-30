@@ -25,9 +25,18 @@
   padding: 6px 10px;
   cursor: pointer;
 }
-.learn button:hover,
-.learn select:hover {
-  background-color: var(--hover);
+/* Touch browsers can retain :hover after a tap. Keep filled controls
+   legible under a mouse too, without removing keyboard focus. */
+@media (hover: hover) and (pointer: fine) {
+  .learn button:hover:where(:not(.learn-play, [aria-pressed="true"])),
+  .learn select:hover,
+  .learn .learn-summary:hover,
+  .learn-variation:hover {
+    background-color: var(--hover);
+  }
+  .learn-transport .learn-play:hover {
+    opacity: 0.85;
+  }
 }
 .learn button:disabled {
   opacity: 0.55;
@@ -122,10 +131,12 @@
   text-align: start;
 }
 .learn-score .coptic,
+.learn-score[data-view="text"] .sheet.coptic .instruction,
 .learn-score .sheet.coptic .notation {
   font-family: 'CS Avva Shenouda', 'CS New Athanasius', serif;
 }
 .learn-score .arabic,
+.learn-score[data-view="text"] .sheet.arabic .instruction,
 .learn-score .sheet.arabic .notation {
   font-family: 'Noto Naskh Arabic', Arial, serif;
 }
@@ -182,9 +193,6 @@
     Arial,
     sans-serif;
   overflow-wrap: anywhere;
-}
-.learn .learn-summary:hover {
-  background: var(--hover);
 }
 .learn .learn-summary:after {
   content: '';
@@ -328,7 +336,7 @@
   width: 50px;
   height: 50px;
 }
-.learn-transport .learn-play:hover {
+.learn-transport .learn-play:active {
   opacity: 0.85;
 }
 .learn-practice,
@@ -566,9 +574,6 @@
   padding-block: 9px;
   padding-inline-start: 10px;
   background-color: var(--surface);
-}
-.learn-variation:hover {
-  background-color: var(--hover);
 }
 .learn-variation:focus-within {
   outline: 2px solid var(--control);
