@@ -9,10 +9,10 @@ import { laserColor, readerColor, UserSettingsContext } from '../Contexts/UserSe
 import { previewRange } from './previewRange';
 import { selectionCues, type Edge } from './selection';
 import type { Words } from './labels';
-import type { Report } from './insights';
+import { scoreIssue, type Diagnostics } from './diagnostics';
 type Reader = Awaited<ReturnType<typeof mountReader>>;
 type Props = {
-  report?: Report;
+  diagnostics?: Diagnostics;
   take: Take;
   view: View;
   transport: Transport;
@@ -27,7 +27,7 @@ type Props = {
 };
 export default function Score({
   take,
-  report,
+  diagnostics,
   view,
   transport,
   translations,
@@ -127,8 +127,12 @@ export default function Score({
     setOutside(false);
     setWarning(false);
     let mounted: Reader | undefined;
-    const warn = () => {
-      if (!abort.signal.aborted) setWarning(true);
+    let warned = false;
+    const warn = (message?: string) => {
+      if (abort.signal.aborted) return;
+      warned = true;
+      setWarning(true);
+      diagnostics?.fail(scoreIssue(take, view, message));
     };
     mountReader({
       doc: take.doc,
@@ -165,9 +169,10 @@ export default function Score({
           (formats || hymn)?.scrollIntoView({ block: 'start' });
         }
         if (transport.positionMs > 0) page.current.reveal(true);
+        if (!warned) diagnostics?.recover('notation');
         setActiveReader(r);
       })
-      .catch(warn);
+      .catch(() => warn());
     return () => {
       abort.abort();
       page.current?.dispose();
@@ -175,10 +180,7 @@ export default function Score({
       mounted?.dispose();
       reader.current = undefined;
     };
-  }, [reader, take, view, transport, translations, theme, hazzatFontColor, size]);
-  useLayoutEffect(() => {
-    if (warning) report?.('learn_error', { reason: 'notation', view });
-  }, [warning, view, report]);
+  }, [reader, take, view, transport, translations, theme, hazzatFontColor, size, diagnostics]);
   return (
     <>
       <span hidden id={keyboardHelp}>{picking ? words.keyboard : words.keyboardSeek}</span>

@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { mountReader } from '../../vendor/learning/renderer';
+import { Diagnostics } from './diagnostics';
 import { labels } from './labels';
 import Score from './Score';
 
@@ -11,7 +12,7 @@ jest.mock('./pageFollow', () => ({
 jest.mock('./previewRange', () => ({ previewRange: jest.fn() }));
 
 type Props = ComponentProps<typeof Score>;
-async function setup(language = 'english', view: Props['view'] = 'horizontal', ms = 1500, picking = false) {
+async function setup(language = 'english', view: Props['view'] = 'horizontal', ms = 1500, picking = false, diagnostics?: Diagnostics) {
   const reader = {
     selectTarget: jest.fn(), selectRange: jest.fn(), suspendFollow: jest.fn(),
     resumeFollow: jest.fn(), setAppearance: jest.fn(), dispose: jest.fn(),
@@ -30,12 +31,13 @@ async function setup(language = 'english', view: Props['view'] = 'horizontal', m
   } as unknown as Props['take'];
   const onSeek = jest.fn();
   const transport = { media: { paused: false }, positionMs: ms } as Props['transport'];
-  render(<Score {...{ take, view, transport, picking, ms, onSeek }} words={labels(false)}
-    translations={[]} reader={{ current: undefined }} complete={false} />);
+  const props = { take, view, transport, picking, ms, onSeek, diagnostics, words: labels(false),
+    reader: { current: undefined }, complete: false };
+  const { rerender } = render(<Score {...props} translations={[]} />);
   await waitFor(() => expect(reader.setAppearance).toHaveBeenCalled());
   const score = screen.getByRole('region');
   score.focus();
-  return { reader, onSeek, key: (key: string) => fireEvent.keyDown(score, { key }), score };
+  return { redraw: () => rerender(<Score {...props} translations={[]} />), reader, onSeek, key: (key: string) => fireEvent.keyDown(score, { key }), score };
 }
 
 test('arrows browse whole groups without seeking, Enter seeks and clears the cursor', async () => {
@@ -93,4 +95,25 @@ test('navigation stays on the last group after the final cue', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('Hazzat 3');
   key('Enter');
   expect(onSeek).toHaveBeenCalledWith(3000, 4000);
+});
+
+test('a repeated target warning stays open until a clean render of the same score', async () => {
+  const report = jest.fn();
+  const diagnostics = new Diagnostics(report);
+  const mount = jest.mocked(mountReader);
+  const { redraw, reader } = await setup('coptic', 'horizontal', 0, false, diagnostics);
+  const warn = mount.mock.calls[0][0].onWarning;
+  act(fireWarning);
+  function fireWarning() {
+    warn('No rendered target for m1');
+    warn('No rendered target for m1');
+  }
+  expect(report.mock.calls.map(c => c[0])).toEqual(['learn_exposure', 'learn_error']);
+  redraw();
+  await waitFor(() => expect(reader.setAppearance).toHaveBeenCalledTimes(2));
+  expect(report).toHaveBeenLastCalledWith('learn_recovered', expect.objectContaining({
+    learn_group: 2, learn_failure: 'missing_target', learn_recoveries: 1,
+  }));
+  act(fireWarning);
+  expect(report).toHaveBeenCalledTimes(3);
 });

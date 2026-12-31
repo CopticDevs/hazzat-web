@@ -17,7 +17,7 @@ export type LanguageViewEvent = typeof languageViewEvents[keyof typeof languageV
 export type AnalyticsEvent = EntityViewEvent | FormatViewEvent | LanguageViewEvent | 'change_content_languages' | 'booklet_generated'
     | 'change_nav_lang' | 'change_text_color' | 'change_hazzat_color' | 'change_text_size' | 'button_click'
     | 'change_theme' | 'search_results' | 'search_result_select' | 'audio_start' | 'learn_open' | 'learn_play' | 'learn_view' | 'learn_switch' | 'learn_rate' | 'learn_jump' | 'learn_repeat' | 'learn_complete' | 'learn_error'
-    | 'learn_impression' | 'learn_start' | 'learn_engaged' | 'learn_two_minutes' | 'learn_covered_90' | 'learn_practice' | 'learn_loop';
+    | 'learn_impression' | 'learn_start' | 'learn_engaged' | 'learn_two_minutes' | 'learn_covered_90' | 'learn_practice' | 'learn_loop' | 'learn_exposure' | 'learn_recovered';
 
 /** Reuse the site's configured tag and consent controls. Never bypass them or retry. */
 export function trackAnalyticsEvent(eventName: AnalyticsEvent, parameters: Record<string, string | number>): void {

@@ -128,11 +128,36 @@ async function recording(
   return views(take).length ? take : undefined;
 }
 
+export type LoadFailure = {
+  hymnId: string;
+  offer: Offer;
+  recording?: Offer['recordings'][number];
+  revisionId?: string;
+  failure: string;
+};
+
+function classify(error: unknown) {
+  if (error instanceof TypeError) return 'request_failed';
+  if (error instanceof SyntaxError) return 'invalid_json';
+  switch (error instanceof Error && error.message) {
+    case 'Invalid session': return 'invalid_session';
+    case 'Unavailable': return 'catalog_unavailable';
+    case 'Invalid recording': return 'invalid_recording';
+    case 'Invalid playback path': return 'invalid_sync_path';
+    case 'Playback unavailable': return 'sync_unavailable';
+    case 'Playback changed': return 'sync_hash_mismatch';
+    case 'Recording mismatch': return 'recording_mismatch';
+    case 'Audio mismatch': return 'audio_mismatch';
+    default: return 'invalid_data';
+  }
+}
+
 export async function loadEntries(
   hymns: IHymnInfo[],
   languages: Language[],
   origin: string,
   signal: AbortSignal,
+  failures: LoadFailure[] = [],
 ) {
   const base = origin.replace(/\/$/, '');
   const cache = new Map<string, Promise<unknown>>();
@@ -149,9 +174,9 @@ export async function loadEntries(
   }
   const jobs = hymns.flatMap((h) => {
     const { offers, root } = h.learning as Discovery;
-    return offers
-      .filter((o) => languages.includes(o.language))
-      .map(async (offer) => {
+    const eligible = offers.filter(o => languages.includes(o.language));
+    return eligible.map(async (offer) => {
+      try {
         const [session, dir] = await Promise.all([
           read<Session>(root + 'sessions/' + offer.sessionId + '.json'),
           read<Directory>(root + 'chanters.json'),
@@ -167,12 +192,27 @@ export async function loadEntries(
           offer.recordings.map(async (local) => {
             const row = session.recordings.find((r) => r.id === local.id);
             const chanter = dir.chanters.find((c) => c.id === row?.chanterId);
-            if (row && chanter?.name.en)
-              return recording(h, offer, local, row, chanter, base, signal).catch(() => undefined);
+            const context = { hymnId: h.id, offer, recording: local, revisionId: row?.revisionId };
+            if (!row || !chanter?.name.en) {
+              failures.push({ ...context, failure: row ? 'missing_chanter' : 'missing_recording' });
+              return;
+            }
+            try {
+              const take = await recording(h, offer, local, row, chanter, base, signal);
+              if (!take) failures.push({ ...context, failure: 'no_valid_notation' });
+              return take;
+            } catch (error) {
+              failures.push({ ...context, failure: classify(error) });
+              return;
+            }
           }),
         );
         return { hymn: h, offer, takes: takes.filter((t): t is LearningTake => !!t) };
-      });
+      } catch (error) {
+        failures.push({ hymnId: h.id, offer, failure: classify(error) });
+        throw error;
+      }
+    });
   });
   const results = await Promise.allSettled(jobs);
   return results.flatMap((r) => (r.status === 'fulfilled' && r.value.takes.length ? [r.value] : []));

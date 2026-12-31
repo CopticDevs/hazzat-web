@@ -2,10 +2,11 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createTransport, observeMedia, type Transport } from '../../vendor/learning/clock';
 import { speeds, type Take } from '../../vendor/learning/practice';
 import { readPreference, savePreference } from '../sitePreferences';
+import { Diagnostics } from './diagnostics';
 import { observePractice, Practice, practiceFields, reporter } from './insights';
 
 export type Loop = { start: number; end: number; name: string; section?: string };
-export function useMedia(take: Take, active: boolean, fields: Record<string, string>) {
+export function useMedia(take: Take, active: boolean, fields: Record<string, string>, onProgress?: (recordingId: string) => void) {
   const [audio] = useState(() => new Audio());
   const [transport, setTransport] = useState<Transport>();
   const [ms, setMs] = useState(0);
@@ -19,6 +20,13 @@ export function useMedia(take: Take, active: boolean, fields: Record<string, str
   const reportPractice = useMemo(() => reporter({
     ...fields, ...practiceFields(loop), playback_speed: rate + 'x',
   }), [fields, loop, rate]);
+  const diagnostics = useMemo(() => new Diagnostics(reporter(fields)), [fields]);
+  const currentDiagnostics = useRef(diagnostics);
+  useLayoutEffect(() => {
+    currentDiagnostics.current = diagnostics;
+    diagnostics.open();
+  }, [diagnostics]);
+  const mediaFailure = useRef<{ take: Take; diagnostics: Diagnostics }>();
   const history = useRef(new WeakMap<Take, Practice>());
   const observer = useRef<ReturnType<typeof observePractice>>();
   const repeat = useRef<Loop>();
@@ -27,7 +35,12 @@ export function useMedia(take: Take, active: boolean, fields: Record<string, str
   const play = useCallback((t: Transport) => {
     if (t.media.error) t.media.load();
     void t.play().catch((e) => {
-      if (current.current?.t === t && e.name !== 'AbortError') setStatus('error');
+      if (current.current?.t !== t || e?.name === 'AbortError') return;
+      setStatus('error');
+      const source = current.current.take;
+      const diag = currentDiagnostics.current;
+      diag.media(t.media.error, e);
+      mediaFailure.current = { take: source, diagnostics: diag };
     });
   }, []);
   // Set the source and start playback in the original gesture on iOS.
@@ -35,6 +48,7 @@ export function useMedia(take: Take, active: boolean, fields: Record<string, str
     (next: Take, position = 0, resume = false) => {
       if (current.current?.take === next) return;
       observer.current?.dispose();
+      mediaFailure.current = undefined;
       current.current?.t.dispose();
       audio.pause();
       setStatus('');
@@ -69,13 +83,19 @@ export function useMedia(take: Take, active: boolean, fields: Record<string, str
   useLayoutEffect(() => {
     const practice = history.current.get(take) ?? new Practice(take.doc.audio.durationMs / 1000);
     history.current.set(take, practice);
-    const listener = observePractice(audio, practice, reportPractice);
+    const listener = observePractice(audio, practice, reportPractice, () => {
+      if (mediaFailure.current?.take === take) {
+        mediaFailure.current.diagnostics.recover('media');
+        mediaFailure.current = undefined;
+      }
+      onProgress?.(take.doc.recordingId);
+    });
     observer.current = listener;
     return () => {
       listener.dispose();
       observer.current = undefined;
     };
-  }, [audio, take, reportPractice]);
+  }, [audio, take, reportPractice, onProgress]);
   useLayoutEffect(() => {
     if (!transport || current.current?.t !== transport) return;
     let last = -Infinity;
@@ -99,8 +119,10 @@ export function useMedia(take: Take, active: boolean, fields: Record<string, str
     audio.onplaying = () => setStatus('');
     audio.onpause = () => setStatus((s) => (s === 'buffer' ? '' : s));
     audio.onerror = () => {
+      if (current.current?.t !== transport) return;
       setStatus('error');
-      report('learn_error', { reason: 'media' });
+      diagnostics.media(audio.error);
+      mediaFailure.current = { take, diagnostics };
     };
     audio.onended = () => {
       if (repeat.current) {
@@ -116,7 +138,7 @@ export function useMedia(take: Take, active: boolean, fields: Record<string, str
       off();
       audio.onwaiting = audio.onplaying = audio.onpause = audio.onerror = audio.onended = null;
     };
-  }, [audio, play, transport, take, report, reportPractice]);
+  }, [audio, play, transport, take, report, reportPractice, diagnostics]);
   function seek(position: number) {
     observer.current?.beforeSeek();
     transport?.seek(position);
@@ -127,5 +149,5 @@ export function useMedia(take: Take, active: boolean, fields: Record<string, str
     savePreference('hazzat.learn.rate', String(value));
     report('learn_rate', { speed: value, playback_speed: value + 'x' });
   }
-  return { report, seek, audio, transport, ms, playing, status, rate, speed, loop, setLoop, activate, play };
+  return { report, diagnostics, seek, audio, transport, ms, playing, status, rate, speed, loop, setLoop, activate, play };
 }
