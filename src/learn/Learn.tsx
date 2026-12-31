@@ -1,15 +1,17 @@
-import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { learnLink, readerBase, resolveLink } from './links';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { LanguageContext } from '../LanguageContext';
 import { EnvironmentContext } from '../Contexts/Environment/EnvironmentContext';
 import { UserSettingsContext } from '../Contexts/UserSettingsContext';
 import { trackAnalyticsEvent } from '../analytics';
-import { lessonFields } from './insights';
+import { Diagnostics } from './diagnostics';
+import { validId } from './discovery';
+import { lessonFields, reporter } from './insights';
 import LoadingSpinner from '../Components/LoadingSpinner';
 import type { IHymnInfo } from '../Providers/HymnsDataProvider/Models/IHymnInfo';
 import type { Language, View } from '../../vendor/learning/model';
-import { loadEntries, type Entry } from './load';
+import { loadEntries, type Entry, type LoadFailure } from './load';
 import { labels } from './labels';
 import Player, { initial } from './Player';
 import { views } from '../../vendor/learning/practice';
@@ -43,16 +45,18 @@ export default function Learn({ hymns, readerTools }: {
   }), [seasonId, serviceId, isRtl]);
   const base = readerBase(pathname);
   const hymn = hymnId ?? new URLSearchParams(search).get('hymn');
-  const [entries, setEntries] = useState<Entry[]>();
+  const [result, setResult] = useState<{ entries: Entry[]; failures: LoadFailure[] }>();
+  const entries = result?.entries;
   const [collapsed, setCollapsed] = useState(false);
   const [retry, setRetry] = useState(0);
   const words = useMemo(() => labels(isRtl), [isRtl]);
   useEffect(() => {
     const abort = new AbortController();
-    setEntries(undefined);
-    loadEntries(hymns, languages, cloudFrontUrl, abort.signal).then((data) => {
+    setResult(undefined);
+    const failures: LoadFailure[] = [];
+    loadEntries(hymns, languages, cloudFrontUrl, abort.signal, failures).then((data) => {
       if (abort.signal.aborted) return;
-      setEntries(data);
+      setResult({ entries: data, failures });
     });
     return () => abort.abort();
   }, [hymns, languages, cloudFrontUrl, retry]);
@@ -60,17 +64,52 @@ export default function Learn({ hymns, readerTools }: {
   const selected = resolved?.entry;
   const take = resolved?.take;
   const reported = useRef<Entry[]>();
+  const retrying = useRef<{ diagnostics: Diagnostics; path: string; attempt: number; recordingId?: string }>();
+  const onProgress = useCallback((recordingId: string) => {
+    const previous = retrying.current;
+    if (!previous) return;
+    if (previous.attempt < retry && previous.recordingId === recordingId) previous.diagnostics.recover('unavailable');
+    retrying.current = undefined;
+  }, [retry]);
   useEffect(() => {
     if (!entries || reported.current === entries) return;
     reported.current = entries;
     const fields = { ...placement, hymn_count: hymns.length };
     if (selected && take) {
+      const previous = retrying.current;
+      if (previous && previous.path === pathname + search &&
+          (!previous.recordingId || previous.recordingId === take.doc.recordingId)) {
+        previous.recordingId = take.doc.recordingId;
+      } else retrying.current = undefined;
       const view = views(take).find(v => v === notation) ?? initial(take);
       trackAnalyticsEvent('learn_open', { ...fields, ...lessonFields(selected, take, view) });
     } else {
-      trackAnalyticsEvent('learn_error', { ...fields, reason: entries.length ? 'link' : 'unavailable' });
+      const candidates = result?.failures.filter(f =>
+        (!hymn || f.hymnId === hymn) && (!sessionSlug || f.offer.slug === sessionSlug) &&
+        (!recordingSlug || (f.recording ? f.recording.slug === recordingSlug
+          : f.offer.recordings.some(rec => rec.slug === recordingSlug))));
+      const failed = candidates?.length === 1 ? candidates[0] : undefined;
+      const recording = failed?.recording ?? failed?.offer.recordings.find(rec => rec.slug && rec.slug === recordingSlug);
+      const known = hymns.find(h => h.id === hymn) ?? (hymns.length === 1 ? hymns[0] : undefined);
+      const diagnostics = new Diagnostics(reporter({
+        ...fields,
+        ...(known && { hymn_id: known.id }),
+        ...(failed && { hymn_id: failed.hymnId, learn_lesson: failed.offer.slug || failed.offer.sessionId }),
+        ...(recording && { recording_id: recording.id, learn_recording: recording.slug || recording.id }),
+        ...(failed?.revisionId && validId(failed.revisionId) && { sync_revision_id: failed.revisionId }),
+        ...((notation === 'horizontal' || notation === 'vertical' || notation === 'text') && { learn_notation: notation }),
+      }));
+      const missingLink = !candidates?.length && entries.length > 0;
+      diagnostics.fail({
+        reason: missingLink ? 'link' : 'unavailable', learn_impact: 'playback_blocked',
+        learn_failure: failed?.failure ?? (missingLink ? 'unresolved_link'
+          : candidates?.length ? 'multiple_load_failures' : 'no_eligible_lesson'),
+      });
+      if (!entries.length) retrying.current = {
+        diagnostics, path: pathname + search, attempt: retry, recordingId: recording?.id,
+      };
     }
-  }, [entries, selected, take, notation, placement, hymns.length]);
+  }, [entries, selected, take, notation, placement, hymns, hymn, sessionSlug, recordingSlug, result, pathname, search, retry]);
   const multiple = !!entries?.some((e) => e.hymn !== selected?.hymn);
   const selectedId = selected?.hymn.id;
   useEffect(() => {
@@ -148,6 +187,7 @@ export default function Learn({ hymns, readerTools }: {
             choices={choices}
             entry={selected}
             placement={placement}
+            onProgress={onProgress}
             collapsed={multiple && collapsed}
             onToggle={() => setCollapsed((value) => !value)}
             multiple={multiple}

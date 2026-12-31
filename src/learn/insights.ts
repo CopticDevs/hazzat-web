@@ -12,6 +12,7 @@ export function lessonFields(entry: Entry, take: LearningTake, view: View) {
     hymn_id: entry.hymn.id,
     lesson_id: sessionId,
     recording_id: recordingId,
+    sync_revision_id: take.doc.revisionId,
     learn_lesson: entry.offer.slug || sessionId,
     learn_recording: entry.offer.recordings?.find(r => r.id === recordingId)?.slug || recordingId,
     ...(take.chanterId && { chanter_id: take.chanterId }),
@@ -76,7 +77,7 @@ export class Practice {
 }
 
 // Read the actual media clock, never the laser position or a pending seek.
-export function observePractice(audio: HTMLMediaElement, practice: Practice, report: Report) {
+export function observePractice(audio: HTMLMediaElement, practice: Practice, report: Report, onProgress?: () => void) {
   let last: number | undefined;
   let rate = audio.playbackRate;
   const begin = () => {
@@ -86,6 +87,7 @@ export function observePractice(audio: HTMLMediaElement, practice: Practice, rep
   const sample = () => {
     if (audio.seeking) { last = undefined; return; }
     if (last !== undefined) {
+      if (audio.currentTime > last && !audio.error) onProgress?.();
       practice.advance(last, audio.currentTime, rate, report);
       last = audio.currentTime;
     }
