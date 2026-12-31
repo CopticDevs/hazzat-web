@@ -1,5 +1,4 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import type { Take } from '../../vendor/learning/practice';
 import type { View } from '../../vendor/learning/model';
 import type { Entry } from './load';
@@ -25,7 +24,6 @@ function Icon({ name }: { name: keyof typeof paths }) {
 }
 
 type Props = {
-  slot?: HTMLElement | null;
   words: Words;
   choices: Entry[];
   entry: Entry;
@@ -39,7 +37,7 @@ type Props = {
   onTranslate: (show: boolean) => void;
 };
 
-export default function Toolbar({ slot, words: w, choices, entry, take, view, available,
+export default function Toolbar({ words: w, choices, entry, take, view, available,
   recording, onAudio, onFormat, translations, onTranslate }: Props) {
   const [panel, setPanel] = useState<'audio' | 'format'>();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -58,7 +56,7 @@ export default function Toolbar({ slot, words: w, choices, entry, take, view, av
       </button>
     ));
   return <>
-    {slot ? createPortal(buttons, slot) : <div className="learn-tools">{buttons}</div>}
+    <div className="learn-tools">{buttons}</div>
     {panel && <dialog className="learn-sheet" ref={dialog} aria-labelledby={heading}
       onClose={() => setPanel(undefined)}
       onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation(); }}

@@ -1,5 +1,4 @@
-.learn,
-.learn-tools {
+.learn {
   --control: var(--ink);
   --surface: #fff;
   --dock: #f8f9fa;
@@ -8,14 +7,14 @@
   color: var(--ink);
   text-align: center;
 }
-:root[data-theme='dark'] .learn,
-:root[data-theme='dark'] .learn-tools {
+:root[data-theme='dark'] .learn {
   --control: #f4deb0;
   --surface: #202526;
   --dock: #252b29;
   --hover: #343b36;
 }
-.learn button,
+.learn button:where(:not(.reader-tools *)),
+.learn-sheet button,
 .learn select {
   color: inherit;
   font: inherit;
@@ -30,9 +29,10 @@
 /* Touch browsers can retain :hover after a tap. Keep filled controls
    legible under a mouse too, without removing keyboard focus. */
 @media (hover: hover) and (pointer: fine) {
-  .learn button:hover:where(:not(.learn-play, [aria-pressed="true"])),
+  .learn button:hover:where(:not(.reader-tools *, .learn-play, [aria-pressed="true"])),
   .learn select:hover,
   .learn .learn-summary:hover,
+  .learn-sheet button:hover:where(:not([aria-pressed='true'])),
   .learn-tools button:hover {
     background-color: var(--hover);
   }
@@ -46,7 +46,7 @@
 }
 .learn-hymn {
   margin: 24px auto;
-  scroll-margin-top: 80px;
+  scroll-margin-top: 12px;
   min-width: 0;
 }
 .learn-hymn h2 {
@@ -379,7 +379,7 @@
   }
 }
 
-.reader-tools.learn-pinned::before {
+.learn-header.learn-pinned::before {
   content: '';
   position: absolute;
   inset: -100px 0 100%;
@@ -552,9 +552,24 @@
   opacity: 0.3;
 }
 
-/* Learn controls share the pinned reader toolbar, outside the hymn format bar. */
-.learn-tools:empty {
-  display: none;
+/* Keep the active hymn and its controls together as the format bar scrolls away. */
+.learn-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  background: var(--surface);
+  padding-block-start: 4px;
+  margin-bottom: 8px;
+}
+.learn-header .reader-tools {
+  position: relative;
+  z-index: auto;
+  background: transparent;
+  container-type: inline-size;
+  gap: 4px;
+}
+.learn-header .learn-summary {
+  padding-block: 6px;
 }
 .learn-tools,
 .learn-tools button,
@@ -576,13 +591,11 @@
   padding: 4px 9px;
   background: var(--dock);
   color: var(--control);
+  cursor: pointer;
   font-size: 15px;
   font-weight: 600;
 }
-.reader-tools:has(.learn-tools:not(:empty)) {
-  container-type: inline-size;
-  gap: 4px;
-}
+
 @container (max-width: 460px) {
   .learn-tools,
   .learn-tools button {
@@ -597,12 +610,12 @@
   }
 }
 @container (max-width: 355px) {
-  .reader-tools:has(.learn-tools) .hymn-navigation-trigger {
+  .learn-header .hymn-navigation-trigger {
     justify-content: center;
     padding: 0;
     gap: 0;
   }
-  .reader-tools:has(.learn-tools) .hymn-navigation-trigger span {
+  .learn-header .hymn-navigation-trigger span {
     position: absolute;
     width: 1px;
     height: 1px;

@@ -121,15 +121,17 @@ test.each([false, true])('format changes keep the current recording and position
   } as Entry;
   const navigate = jest.fn();
   mockMedia.transport.positionMs = 625;
-  const tools = document.createElement('div');
-  document.body.append(tools);
-  const { unmount } = render(
-    <Player tools={tools} choices={[entry]} entry={entry} recordingId="voice" requested="text"
+  render(
+    <Player readerTools={controls => <div className="reader-tools">{controls}</div>} choices={[entry]} entry={entry} recordingId="voice" requested="text"
       collapsed={false} onToggle={jest.fn()} multiple={false} languages={['coptic', 'english']}
       words={w} rtl={rtl} navigate={navigate} />,
   );
   const format = screen.getByRole('button', { name: w.format + ' · ' + w.text });
-  expect(tools).toContainElement(format);
+  const heading = screen.getByRole('heading', { name: 'O Lord' });
+  const header = screen.getByRole('group', { name: w.learn });
+  expect(header).toContainElement(heading);
+  expect(header).toContainElement(format);
+  expect(heading.compareDocumentPosition(format) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: w.audio + ' · voice' }));
   expect(screen.getByRole('dialog', { name: w.credits })).toHaveTextContent(rtl ? 'سنوي' : 'Annual');
   fireEvent.click(screen.getByRole('button', { name: w.close }));
@@ -144,9 +146,6 @@ test.each([false, true])('format changes keep the current recording and position
   expect(navigate).toHaveBeenCalledWith(entry, 'voice', 'horizontal');
   expect(mockMedia.activate).not.toHaveBeenCalled();
   expect(mockMedia.transport.positionMs).toBe(625);
-  unmount();
-  expect(tools).toBeEmptyDOMElement();
-  tools.remove();
 });
 
 test('Arabic Audio selects the requested track in another variation and distinguishes unnamed takes', () => {

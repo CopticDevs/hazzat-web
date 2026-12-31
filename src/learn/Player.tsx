@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { Language, View } from '../../vendor/learning/model';
 import { preferredView } from '../../vendor/learning/discovery';
 import { timeline, views, type Take } from '../../vendor/learning/practice';
@@ -14,7 +14,7 @@ import Score from './Score';
 import Toolbar from './Toolbar';
 import Dock from './Dock';
 type Props = {
-  tools?: HTMLElement | null;
+  readerTools?: (controls?: ReactNode) => ReactNode;
   choices: Entry[];
   entry: Entry;
   recordingId: string | null;
@@ -34,7 +34,7 @@ export function initial(take: Take) {
 }
 
 export default function Player({
-  tools,
+  readerTools = controls => controls,
   choices,
   entry,
   recordingId,
@@ -131,32 +131,31 @@ export default function Player({
   };
   return (
     <section ref={container} className="learn-hymn">
-      <h2>
-        {multiple ? (
-          <button
-            className="learn-summary"
-            aria-expanded={!collapsed}
-            onClick={() => {
-              audio.pause();
-              onToggle();
-              container.current?.scrollIntoView({ block: 'start' });
-            }}
-          >
-            <span>{entry.hymn.displayName}</span>
-            {collapsed && (
-              <small>
-                <bdi>{recordingName(take)}</bdi> · {w[doc.language]}
-              </small>
-            )}
-          </button>
-        ) : (
-          entry.hymn.displayName
-        )}
-      </h2>
-      {!collapsed && (
-        <>
+      <div className={collapsed ? undefined : 'learn-header'} role="group" aria-label={w.learn}>
+        <h2>
+          {multiple ? (
+            <button
+              className="learn-summary"
+              aria-expanded={!collapsed}
+              onClick={() => {
+                audio.pause();
+                onToggle();
+                container.current?.scrollIntoView({ block: 'start' });
+              }}
+            >
+              <span>{entry.hymn.displayName}</span>
+              {collapsed && (
+                <small>
+                  <bdi>{recordingName(take)}</bdi> · {w[doc.language]}
+                </small>
+              )}
+            </button>
+          ) : (
+            entry.hymn.displayName
+          )}
+        </h2>
+        {!collapsed && readerTools(
           <Toolbar
-            slot={tools}
             {...{ choices, entry, take, view, available }}
             words={w}
             recording={recordingName(take)}
@@ -177,6 +176,10 @@ export default function Player({
               savePreference('hazzat.learn.translate', String(show));
             }}
           />
+        )}
+      </div>
+      {!collapsed && (
+        <>
           <div className="learn-title">
             {w.name(offer.title) !== entry.hymn.displayName && <><bdi>{w.name(offer.title)}</bdi> · </>}
             {w[doc.language]} · <bdi>{recordingName(take)}</bdi>

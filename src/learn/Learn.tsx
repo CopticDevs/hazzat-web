@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { learnLink, readerBase, resolveLink } from './links';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { LanguageContext } from '../LanguageContext';
@@ -14,7 +14,10 @@ import Player, { initial } from './Player';
 import { views } from '../../vendor/learning/practice';
 import './Learn.css';
 
-export default function Learn({ hymns, tools }: { hymns: IHymnInfo[]; tools?: HTMLElement | null }) {
+export default function Learn({ hymns, readerTools }: {
+  hymns: IHymnInfo[];
+  readerTools?: (controls?: ReactNode) => ReactNode;
+}) {
   const {
     environmentProperties: { cloudFrontUrl },
   } = useContext(EnvironmentContext);
@@ -69,22 +72,23 @@ export default function Learn({ hymns, tools }: { hymns: IHymnInfo[]; tools?: HT
     const next = learnLink(base, search, entry, recording, view, !hymnId);
     if (next !== pathname + search) route(next);
   }
-  if (!entries) return <LoadingSpinner />;
+  if (!entries) return <>{readerTools?.()}<LoadingSpinner /></>;
   if (!selected && entries.length)
-    return <p role="status">{words.missingLink}{' '}
+    return <>{readerTools?.()}<p role="status">{words.missingLink}{' '}
       <button className="reader-tool" onClick={() => route(base, { replace: true })}>{words.browse}</button>
-    </p>;
+    </p></>;
   if (!selected)
     return (
-      <p role="status">
+      <>{readerTools?.()}<p role="status">
         {words.unavailable}{' '}
         <button className="reader-tool" onClick={() => setRetry((x) => x + 1)}>
           {words.retry}
         </button>
-      </p>
+      </p></>
     );
   return (
     <div ref={page} className="learn" dir={isRtl ? 'rtl' : 'ltr'}>
+      {multiple && collapsed && readerTools?.()}
       {hymns.map((h) => {
         const choices = entries.filter((e) => e.hymn === h);
         if (!choices.length) return null;
@@ -123,7 +127,7 @@ export default function Learn({ hymns, tools }: { hymns: IHymnInfo[]; tools?: HT
         return (
           <Player
             key={h.id}
-            tools={tools}
+            readerTools={readerTools}
             choices={choices}
             entry={selected}
             collapsed={multiple && collapsed}

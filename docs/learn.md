@@ -2,7 +2,7 @@
 
 Append `/learn` to a hymn or service URL. The service view lists hymns in service order. Select a title to expand its score and stop the previous recording. Collapse the open hymn to pause and return to the list. The page scrolls as a whole in both service and individual hymn views. The path identifies the view, variation and recording. A service link can also identify the hymn. No playback position is saved or shared.
 
-Use **Format** in the pinned reader toolbar to switch between Text, Hazzat and Vertical Hazzat without changing the recording or playback position. In Text, **Show translations** appears when you have multiple languages enabled. **Audio** lists the available recordings by variation or shows the track information when there is only one recording.
+The hymn title and controls below the hymn format links stay together at the top as you scroll through the score. Use **Format** below the title to switch between Text, Hazzat and Vertical Hazzat without changing the recording or playback position. In Text, **Show translations** appears when you have multiple languages enabled. **Audio** lists the available recordings by variation or shows the track information when there is only one recording.
 
 During playback or while paused, Tab to the score. Use the left and right arrows to browse timed syllables or Hazzat groups without moving the audio. Right moves forward for Coptic and English. Left moves forward for Arabic. Press Enter to seek to the highlighted unit or Escape to follow the laser again. Tab leaves the score without seeking.
 

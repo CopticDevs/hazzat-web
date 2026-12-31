@@ -156,7 +156,11 @@ export default function Score({
         // Wait until the sheet has height before positioning a newly opened hymn.
         if (firstRender.current) {
           firstRender.current = false;
-          node.closest('.learn-hymn')?.scrollIntoView({ block: 'start' });
+          const hymn = node.closest('.learn-hymn');
+          // Keep the format links in view for the first hymn, but go straight
+          // to a later hymn when opening it from a service or a shared link.
+          const formats = hymn?.matches(':first-child') && node.closest('.mainPaper')?.querySelector('.format-bar');
+          (formats || hymn)?.scrollIntoView({ block: 'start' });
         }
         if (transport.positionMs > 0) page.current.reveal(true);
         setActiveReader(r);
