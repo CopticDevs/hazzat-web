@@ -443,3 +443,34 @@ test('the descending instruction after a fourfold repeat adds no vertical stroke
     expect(rows[0].score).toMatchObject([{ group: 0, marks: '(' }, { group: 1, marks: '.)4-' }]);
     expect(rows[1].score).toMatchObject([{group: 2}]);
 });
+
+test('opening a lesson records the default notation and catalog identity without query or lyrics', async () => {
+  const original = window.gtag;
+  const tag = jest.fn();
+  window.gtag = tag;
+  const pause = jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const load = jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  try {
+    const { unmount } = render(
+      <MemoryRouter initialEntries={[{ pathname: '/annual/service/h/learn', state: { learnQuery: 'private' } }]}>
+        <Routes>
+          <Route path="/:seasonId/:serviceId/:hymnId/learn/:notation?/:sessionSlug?/:recordingSlug?"
+            element={<Learn hymns={[hymn()]} />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('region', { name: 'Notation' })).toBeVisible();
+    unmount();
+    expect(tag).toHaveBeenCalledTimes(1);
+    expect(tag).toHaveBeenCalledWith('event', 'learn_open', expect.objectContaining({
+      learn_entry: 'catalog', season_id: 'annual', service_id: 'service', hymn_id: 'h',
+      learn_lesson: 'lesson', learn_recording: 'voice', chanter_id: 'c', sung_language: 'coptic',
+      learn_notation: 'text', nav_language: 'en',
+    }));
+    expect(JSON.stringify(tag.mock.calls)).not.toMatch(/private|abc|\.m4a/);
+  } finally {
+    window.gtag = original;
+    pause.mockRestore();
+    load.mockRestore();
+  }
+});

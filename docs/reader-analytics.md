@@ -8,7 +8,7 @@ privacy-safe search results/selections and actual SoundCloud audio starts. Bookl
 
 ## Fixed event names
 
-The complete application taxonomy has 29 names: the 18 entity/format/combination names below,
+The reader taxonomy excludes [Learn analytics](learning-analytics.md) and has 29 names: the 18 entity/format/combination names below,
 `change_content_languages`, four theme/search/audio names, `booklet_generated`, and five retained
 names (`change_nav_lang`, `change_text_color`, `change_hazzat_color`, `change_text_size`, `button_click`).
 

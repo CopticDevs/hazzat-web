@@ -1,11 +1,11 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createTransport, observeMedia, type Transport } from '../../vendor/learning/clock';
 import { speeds, type Take } from '../../vendor/learning/practice';
 import { readPreference, savePreference } from '../sitePreferences';
-import { trackAnalyticsEvent } from '../analytics';
+import { observePractice, Practice, practiceFields, reporter } from './insights';
 
-export type Loop = { start: number; end: number; name: string };
-export function useMedia(take: Take, active: boolean) {
+export type Loop = { start: number; end: number; name: string; section?: string };
+export function useMedia(take: Take, active: boolean, fields: Record<string, string>) {
   const [audio] = useState(() => new Audio());
   const [transport, setTransport] = useState<Transport>();
   const [ms, setMs] = useState(0);
@@ -15,6 +15,12 @@ export function useMedia(take: Take, active: boolean) {
     () => speeds.find((s) => s === Number(readPreference('hazzat.learn.rate'))) || 1,
   );
   const [loop, setLoop] = useState<Loop>();
+  const report = useMemo(() => reporter({ ...fields, playback_speed: rate + 'x' }), [fields, rate]);
+  const reportPractice = useMemo(() => reporter({
+    ...fields, ...practiceFields(loop), playback_speed: rate + 'x',
+  }), [fields, loop, rate]);
+  const history = useRef(new WeakMap<Take, Practice>());
+  const observer = useRef<ReturnType<typeof observePractice>>();
   const repeat = useRef<Loop>();
   repeat.current = loop;
   const current = useRef<{ take: Take; t: Transport }>();
@@ -28,6 +34,7 @@ export function useMedia(take: Take, active: boolean) {
   const activate = useCallback(
     (next: Take, position = 0, resume = false) => {
       if (current.current?.take === next) return;
+      observer.current?.dispose();
       current.current?.t.dispose();
       audio.pause();
       setStatus('');
@@ -50,6 +57,7 @@ export function useMedia(take: Take, active: boolean) {
   }, [activate, take, active, audio]);
   useLayoutEffect(
     () => () => {
+      observer.current?.dispose();
       current.current?.t.dispose();
       current.current = undefined;
       audio.pause();
@@ -59,6 +67,16 @@ export function useMedia(take: Take, active: boolean) {
     [audio],
   );
   useLayoutEffect(() => {
+    const practice = history.current.get(take) ?? new Practice(take.doc.audio.durationMs / 1000);
+    history.current.set(take, practice);
+    const listener = observePractice(audio, practice, reportPractice);
+    observer.current = listener;
+    return () => {
+      listener.dispose();
+      observer.current = undefined;
+    };
+  }, [audio, take, reportPractice]);
+  useLayoutEffect(() => {
     if (!transport || current.current?.t !== transport) return;
     let last = -Infinity;
     const update = () => {
@@ -66,6 +84,8 @@ export function useMedia(take: Take, active: boolean) {
       const now = transport.positionMs;
       const range = repeat.current;
       if (range && !audio.paused && !audio.seeking && now >= range.end) {
+        observer.current?.beforeSeek();
+        reportPractice('learn_loop');
         transport.seek(range.start);
         return;
       }
@@ -80,13 +100,14 @@ export function useMedia(take: Take, active: boolean) {
     audio.onpause = () => setStatus((s) => (s === 'buffer' ? '' : s));
     audio.onerror = () => {
       setStatus('error');
-      trackAnalyticsEvent('learn_error', { reason: 'media' });
+      report('learn_error', { reason: 'media' });
     };
     audio.onended = () => {
       if (repeat.current) {
+        reportPractice('learn_loop');
         transport.seek(repeat.current.start);
         play(transport);
-      } else trackAnalyticsEvent('learn_complete', { recording_id: take.doc.recordingId });
+      } else report('learn_complete', { recording_id: take.doc.recordingId });
     };
     const clock = observeMedia(audio, update);
     const off = transport.subscribe(update);
@@ -95,12 +116,16 @@ export function useMedia(take: Take, active: boolean) {
       off();
       audio.onwaiting = audio.onplaying = audio.onpause = audio.onerror = audio.onended = null;
     };
-  }, [audio, play, transport, take]);
+  }, [audio, play, transport, take, report, reportPractice]);
+  function seek(position: number) {
+    observer.current?.beforeSeek();
+    transport?.seek(position);
+  }
   function speed(value: number) {
     setRate(value);
     audio.defaultPlaybackRate = audio.playbackRate = value;
     savePreference('hazzat.learn.rate', String(value));
-    trackAnalyticsEvent('learn_rate', { speed: value });
+    report('learn_rate', { speed: value, playback_speed: value + 'x' });
   }
-  return { audio, transport, ms, playing, status, rate, speed, loop, setLoop, activate, play };
+  return { report, seek, audio, transport, ms, playing, status, rate, speed, loop, setLoop, activate, play };
 }
