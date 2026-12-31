@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import type { Take } from '../../vendor/learning/practice';
 import type { Entry } from './load';
@@ -81,7 +81,11 @@ function offerSwitch() {
       navigate={jest.fn()}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: /Audio/ }));
+  const audio = screen.getByRole('button', { name: /Audio/ });
+  const format = screen.getByRole('button', { name: /Format/ });
+  expect(within(audio).getByTestId('selector-chevron')).toBeVisible();
+  expect(within(format).queryByTestId('selector-chevron')).toBeNull();
+  fireEvent.click(audio);
   expect(screen.getByRole('dialog', { name: words.chooseAudio })).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: /short/ }));
   expect(screen.getByRole('status')).toHaveTextContent('Verse 8');
@@ -132,7 +136,10 @@ test.each([false, true])('format changes keep the current recording and position
   expect(header).toContainElement(heading);
   expect(header).toContainElement(format);
   expect(heading.compareDocumentPosition(format) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: w.audio + ' · voice' }));
+  const audio = screen.getByRole('button', { name: w.audio + ' · voice' });
+  expect(within(audio).queryByTestId('selector-chevron')).toBeNull();
+  expect(within(format).getByTestId('selector-chevron')).toBeVisible();
+  fireEvent.click(audio);
   expect(screen.getByRole('dialog', { name: w.credits })).toHaveTextContent(rtl ? 'سنوي' : 'Annual');
   fireEvent.click(screen.getByRole('button', { name: w.close }));
   fireEvent.click(format);

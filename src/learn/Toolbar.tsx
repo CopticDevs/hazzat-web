@@ -17,7 +17,8 @@ const paths = {
 };
 function Icon({ name }: { name: keyof typeof paths }) {
   const size = name === 'down' ? 14 : 22;
-  return <svg className={name === 'text' ? 'learn-text-icon' : undefined} aria-hidden="true" width={size} height={size} viewBox="0 0 24 24"
+  return <svg data-testid={name === 'down' ? 'selector-chevron' : undefined}
+    className={name === 'text' ? 'learn-text-icon' : undefined} aria-hidden="true" width={size} height={size} viewBox="0 0 24 24"
     stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d={paths[name]} />
   </svg>;
@@ -47,14 +48,20 @@ export default function Toolbar({ words: w, choices, entry, take, view, availabl
   }, [panel]);
   const single = choices.length === 1 && entry.takes.length === 1;
   const close = () => dialog.current?.close();
-  const buttons = (['audio', 'format'] as const).map(key => (
+  const buttons = (['audio', 'format'] as const).map(key => {
+    const multiple = key === 'audio' ? !single : available.length > 1;
+    return (
       <button key={key} aria-haspopup="dialog"
         aria-label={w[key] + ' · ' + (key === 'audio' ? recording : w[view])}
         onClick={() => setPanel(key)}>
-        <Icon name={key === 'audio' ? 'audio' : view} />{w[key]}
-        {(key !== 'audio' || !single) && <Icon name="down" />}
+        <span className="learn-tool-icon">
+          <Icon name={key === 'audio' ? 'audio' : view} />
+          {multiple && <Icon name="down" />}
+        </span>
+        {w[key]}
       </button>
-    ));
+    );
+  });
   return <>
     <div className="learn-tools">{buttons}</div>
     {panel && <dialog className="learn-sheet" ref={dialog} aria-labelledby={heading}

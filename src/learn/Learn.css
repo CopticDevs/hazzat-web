@@ -583,7 +583,13 @@
 .learn-tools {
   margin-inline-end: auto;
 }
+.learn-tool-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
 .learn-tools button {
+  justify-content: center;
   min-height: 44px;
   min-width: 44px;
   border: 0;
@@ -605,11 +611,14 @@
     padding-inline: 4px;
     font-size: 14px;
   }
-  .learn-tools svg:not(:first-child) {
-    display: none;
+  .learn-tool-icon svg:first-child {
+    width: 18px;
+  }
+  .learn-tool-icon svg:nth-child(2) {
+    width: 12px;
   }
 }
-@container (max-width: 355px) {
+@container (max-width: 385px) {
   .learn-header .hymn-navigation-trigger {
     justify-content: center;
     padding: 0;
@@ -623,9 +632,13 @@
     clip-path: inset(50%);
   }
 }
-@container (max-width: 305px) {
-  .reader-tools:has(.hymn-navigation) .learn-tools svg {
-    display: none;
+@container (max-width: 320px) {
+  .reader-tools:has(.hymn-navigation) .learn-tools button {
+    flex-direction: column;
+    gap: 0;
+    padding: 1px 3px;
+    font-size: 13px;
+    line-height: 1.25;
   }
 }
 .learn-text-icon:dir(rtl) {
