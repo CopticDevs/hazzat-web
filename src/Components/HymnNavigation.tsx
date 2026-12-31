@@ -113,7 +113,7 @@ export default function HymnNavigation({ hymns, hymnId, formatId, servicePath, s
         onClick={() => { pointerInside.current = false; }}>
         <button className="reader-tool hymn-navigation-trigger" type="button" ref={trigger}
             aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
-            <FontAwesomeIcon icon={faListUl} aria-hidden="true" /> {strings.hymns}
+            <FontAwesomeIcon icon={faListUl} aria-hidden="true" /> <span>{strings.hymns}</span>
         </button>
         <section className="hymn-navigation-panel" id={panelId} aria-labelledby={titleId} ref={panel} hidden={!open}>
             {open && <>

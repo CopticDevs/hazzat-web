@@ -14,7 +14,7 @@ import Player, { initial } from './Player';
 import { views } from '../../vendor/learning/practice';
 import './Learn.css';
 
-export default function Learn({ hymns }: { hymns: IHymnInfo[] }) {
+export default function Learn({ hymns, tools }: { hymns: IHymnInfo[]; tools?: HTMLElement | null }) {
   const {
     environmentProperties: { cloudFrontUrl },
   } = useContext(EnvironmentContext);
@@ -123,6 +123,7 @@ export default function Learn({ hymns }: { hymns: IHymnInfo[] }) {
         return (
           <Player
             key={h.id}
+            tools={tools}
             choices={choices}
             entry={selected}
             collapsed={multiple && collapsed}

@@ -2,6 +2,12 @@ import { clockLabel } from '../../vendor/learning/practice';
 import type { Label } from '../../vendor/learning/model';
 const en = {
   learn: 'Learn',
+  credits: 'Track information',
+  by: 'by',
+  audio: 'Audio',
+  format: 'Format',
+  chooseAudio: 'Variation and recording',
+  close: 'Close',
   recording: 'Recording',
   coptic: 'Coptic',
   english: 'English',
@@ -45,6 +51,12 @@ const en = {
 };
 const ar: typeof en = {
   learn: 'تعلّم',
+  credits: 'معلومات التسجيل',
+  by: 'بصوت',
+  audio: 'الصوت',
+  format: 'العرض',
+  chooseAudio: 'اللحن والتسجيل',
+  close: 'إغلاق',
   recording: 'التسجيل',
   coptic: 'قبطي',
   english: 'إنجليزي',

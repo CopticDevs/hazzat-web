@@ -1,4 +1,5 @@
-.learn {
+.learn,
+.learn-tools {
   --control: var(--ink);
   --surface: #fff;
   --dock: #f8f9fa;
@@ -7,7 +8,8 @@
   color: var(--ink);
   text-align: center;
 }
-:root[data-theme='dark'] .learn {
+:root[data-theme='dark'] .learn,
+:root[data-theme='dark'] .learn-tools {
   --control: #f4deb0;
   --surface: #202526;
   --dock: #252b29;
@@ -31,7 +33,7 @@
   .learn button:hover:where(:not(.learn-play, [aria-pressed="true"])),
   .learn select:hover,
   .learn .learn-summary:hover,
-  .learn-variation:hover {
+  .learn-tools button:hover {
     background-color: var(--hover);
   }
   .learn-transport .learn-play:hover {
@@ -53,14 +55,11 @@
   margin: 0 auto 6px;
   overflow-wrap: anywhere;
 }
-.learn-title {
-  margin-bottom: 8px;
-}
+
 .learn[dir='rtl'] h2 {
   font: bold 25px/1.5 Arial;
 }
-.learn select,
-.learn-variation {
+.learn select {
   appearance: none;
   padding-inline-end: 28px;
   background-image:
@@ -81,40 +80,10 @@
 .learn[dir='rtl'] .learn-practice > * {
   direction: rtl;
 }
-.learn[dir='rtl'] select,
-.learn[dir='rtl'] .learn-variation {
+.learn[dir='rtl'] select {
   background-position:
     left 9px center,
     left 14px center;
-}
-.learn-voice {
-  color: var(--muted-ink);
-  margin-bottom: 12px;
-}
-.learn-voice button {
-  margin-inline-start: 10px;
-}
-.learn-tabs {
-  display: flex;
-  justify-content: center;
-  gap: clamp(0px, 1vw, 22px);
-  border-bottom: 1px solid var(--rule);
-}
-.learn-tabs button {
-  border: none;
-  border-radius: 0;
-  border-bottom: 3px solid transparent;
-  background: transparent;
-}
-.learn-tabs button[aria-pressed='true'] {
-  color: var(--control);
-  border-color: currentColor;
-  font-weight: bold;
-}
-.learn-translations {
-  margin-top: 10px;
-  cursor: pointer;
-  accent-color: var(--control);
 }
 .learn-score {
   min-height: 120px;
@@ -376,13 +345,11 @@
   .learn-actions {
     flex-direction: column;
   }
-  .learn-practice,
-  .learn-tabs {
+  .learn-practice {
     font-size: 15px;
     gap: 4px;
   }
-  .learn-practice button,
-  .learn-tabs button {
+  .learn-practice button {
     padding: 5px 7px;
   }
   .learn-practice select {
@@ -513,18 +480,15 @@
 }
 
 .learn-hymn h2,
-.learn-title,
-.learn-voice {
+.learn-title {
   text-align: start;
 }
 .learn-title {
-  display: block;
-  margin-inline: 0 auto;
+  color: var(--muted-ink);
+  margin-bottom: 8px;
   overflow-wrap: anywhere;
 }
-.learn-voice {
-  overflow-wrap: anywhere;
-}
+
 .learn-picking {
   display: flex;
   flex-wrap: wrap;
@@ -564,28 +528,6 @@
   filter: drop-shadow(0 0 1px var(--control));
 }
 
-.learn-variation {
-  position: relative;
-  width: fit-content;
-  max-width: 100%;
-  min-height: 44px;
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  padding-block: 9px;
-  padding-inline-start: 10px;
-  background-color: var(--surface);
-}
-.learn-variation:focus-within {
-  outline: 2px solid var(--control);
-}
-.learn-variation select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-}
-
 .learn-score.selecting .verse .learn-selectable {
   padding-block: 0.22em;
 }
@@ -608,4 +550,161 @@
   stroke-width: 0.31em;
   stroke-linejoin: round;
   opacity: 0.3;
+}
+
+/* Learn controls share the pinned reader toolbar, outside the hymn format bar. */
+.learn-tools:empty {
+  display: none;
+}
+.learn-tools,
+.learn-tools button,
+.learn-sheet button,
+.learn-sheet label,
+.learn-sheet-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.learn-tools {
+  margin-inline-end: auto;
+}
+.learn-tools button {
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: 12px;
+  padding: 4px 9px;
+  background: var(--dock);
+  color: var(--control);
+  font-size: 15px;
+  font-weight: 600;
+}
+.reader-tools:has(.learn-tools:not(:empty)) {
+  container-type: inline-size;
+  gap: 4px;
+}
+@container (max-width: 460px) {
+  .learn-tools,
+  .learn-tools button {
+    gap: 3px;
+  }
+  .learn-tools button {
+    padding-inline: 4px;
+    font-size: 14px;
+  }
+  .learn-tools svg:not(:first-child) {
+    display: none;
+  }
+}
+@container (max-width: 355px) {
+  .reader-tools:has(.learn-tools) .hymn-navigation-trigger {
+    justify-content: center;
+    padding: 0;
+    gap: 0;
+  }
+  .reader-tools:has(.learn-tools) .hymn-navigation-trigger span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@container (max-width: 305px) {
+  .reader-tools:has(.hymn-navigation) .learn-tools svg {
+    display: none;
+  }
+}
+.learn-text-icon:dir(rtl) {
+  transform: scaleX(-1);
+}
+.learn-sheet {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(100%, 520px);
+  max-width: none;
+  max-height: 85%;
+  padding: 0;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  text-align: start;
+  overscroll-behavior: contain;
+}
+@media (max-width: 600px) {
+  .learn-sheet {
+    inset-block-start: auto;
+    margin: 0;
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+  }
+}
+.learn-sheet::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+.learn-sheet > div {
+  padding: 0 16px calc(16px + env(safe-area-inset-bottom));
+}
+.learn-sheet-top {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  padding-block: 8px;
+  font-size: 18px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 8px;
+}
+.learn-sheet button,
+.learn-sheet label {
+  width: 100%;
+  padding: 14px 12px;
+  border: 0;
+  border-radius: 12px;
+  gap: 12px;
+  text-align: start;
+  background: transparent;
+  accent-color: var(--control);
+  cursor: pointer;
+}
+.learn-sheet-top button {
+  width: 44px;
+  padding: 11px;
+  background: var(--hover);
+  border-radius: 50%;
+}
+.learn-sheet svg {
+  flex: none;
+  color: var(--control);
+}
+.learn-sheet button > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.learn-sheet button[aria-pressed='true'] {
+  background: var(--hover);
+  color: var(--control);
+  font-weight: 600;
+}
+.learn-sheet h3 {
+  margin: 16px 10px 6px;
+  color: var(--muted-ink);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.learn-credits {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.learn-track-label {
+  display: grid;
+  gap: 4px;
+}
+.learn-track-label small,
+.learn-credits div {
+  color: var(--muted-ink);
+  font-weight: 400;
 }

@@ -25,6 +25,7 @@ export default function HymnContentFromService({ seasonInfo, learn }: { seasonIn
     const { languageProperties } = useContext(LanguageContext);
     const { environmentProperties } = useContext(EnvironmentContext);
     const eligible = useEligible();
+    const [learnTools, setLearnTools] = useState<HTMLDivElement | null>(null);
     const [service, setService] = useState<IServiceInfo>();
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
@@ -75,12 +76,13 @@ export default function HymnContentFromService({ seasonInfo, learn }: { seasonIn
             { title: selectedHymn ? `${service.displayName}: ${selectedHymn.displayName}` : service.displayName }
         ]} />
         <ContentPageSettingPane>
+            {learn && <div className="learn-tools" ref={setLearnTools} dir={languageProperties.isRtl ? "rtl" : "ltr"} />}
             {hymns.length > 1 && <HymnNavigation key={locationKey} hymns={hymns} hymnId={hymnId}
                 servicePath={servicePath} serviceName={service.displayName} seasonName={seasonInfo.displayName} formatId={formatId} />}
         </ContentPageSettingPane>
         <FormatBar title={title ?? service.displayName} formatsMap={formatsMap} activeFormatId={formatId} />
         <div data-hymn-reader={hymnId ? "" : undefined}>
-            {learn ? <Suspense fallback={<LoadingSpinner />}><Learn key={servicePath + hymnId} hymns={learnHymns} /></Suspense> :
+            {learn ? <Suspense fallback={<LoadingSpinner />}><Learn key={servicePath + hymnId} hymns={learnHymns} tools={learnTools} /></Suspense> :
             <ReaderContents key={`${seasonId}/${serviceId}/${hymnId ?? ""}/${formatId}`} formatId={formatId}
                 view={{ view_type: hymnId ? "hymn" : "service", season_id: seasonId, service_id: serviceId, hymn_id: hymnId }}
                 entries={shownHymns.flatMap(hymn => {
