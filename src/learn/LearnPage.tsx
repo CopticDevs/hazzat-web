@@ -55,34 +55,47 @@ export default function LearnPage() {
   const title = service ? name(service) : season ? name(season) : w.learn;
   useEffect(() => { document.title = title + ' - hazzat.com'; }, [title]);
 
-  function row(to: string, label: string, detail?: string, count?: number) {
+  function lessonPath({ season, service, hymn }: Lesson) {
+    return `/Seasons/${season.id}/services/${service.id}/hymns/${hymn.id}/learn`;
+  }
+  function placement({ season, service }: Lesson) {
+    return name(season) + ' · ' + name(service);
+  }
+  function recordingLanguages({ offers }: Lesson) {
+    return Array.from(new Set(offers.map(o => w[o.language]))).join(' · ');
+  }
+  const arrow = <FontAwesomeIcon icon={isRtl ? faChevronLeft : faChevronRight} aria-hidden="true" />;
+  function lesson([first, ...others]: Lesson[]) {
+    const available = recordingLanguages(first);
+    const to = lessonPath(first);
     return (
       <li key={to}>
-        <MyNavLink to={to} state={count === undefined ? { learnQuery: query } : undefined}>
-          <span><bdi>{label}</bdi>{detail && <small>{detail}</small>}</span>
-          {count !== undefined && <strong>{w.number(count)}</strong>}
-          <FontAwesomeIcon icon={isRtl ? faChevronLeft : faChevronRight} aria-hidden="true" />
+        <MyNavLink to={to} state={{ learnQuery: query }}>
+          <span>
+            <bdi>{name(first.hymn)}</bdi>
+            <small>{query.trim() && placement(first) + ' · '}{available}</small>
+          </span>
+          {arrow}
         </MyNavLink>
+        {others.length > 0 && <div className="catalog-alternates">
+          <span>{isRtl ? 'أيضًا في' : 'Also in'}</span>
+          {others.map(item => {
+            const path = lessonPath(item);
+            const langs = recordingLanguages(item);
+            return <MyNavLink key={path} to={path} state={{ learnQuery: query }}>
+              <bdi>{placement(item)}{langs !== available && ' · ' + langs}</bdi>
+            </MyNavLink>;
+          })}
+        </div>}
       </li>
     );
-  }
-  function lesson(item: Lesson, placement = false) {
-    const { season, service, hymn, offers } = item;
-    const to = `/Seasons/${season.id}/services/${service.id}/hymns/${hymn.id}/learn`;
-    const detail = Array.from(new Set(offers.map(o => w[o.language]))).join(' · ');
-    return row(to, placement ? name(season) + ' · ' + name(service) : name(hymn), detail);
   }
   function browse() {
     if (query.trim()) {
       const groups = searchLessons(all, query);
-      return groups.length ? groups.map(group => (
-        <section key={group[0].hymn.id}>
-          <h2><bdi>{name(group[0].hymn)}</bdi></h2>
-          <ul>{group.map(item => lesson(item, true))}</ul>
-        </section>
-      )) : <p role="status">{isRtl ? 'لم يتم العثور على ألحان' : 'No hymns found'}</p>;
+      return groups.length ? <ul>{groups.map(lesson)}</ul> : <p role="status">{isRtl ? 'لم يتم العثور على ألحان' : 'No hymns found'}</p>;
     }
-    if (serviceId) return <ul>{items.map(item => lesson(item))}</ul>;
+    if (serviceId) return <ul>{items.map(item => lesson([item]))}</ul>;
     const by = seasonId ? 'service' : 'season';
     return <>
       <div className="catalog-columns">
@@ -92,7 +105,13 @@ export default function LearnPage() {
       <ul>{groupLessons(items, by).map(group => {
         const target = group[0][by];
         const to = seasonId ? `/Learn/${seasonId}/${target.id}` : `/Learn/${target.id}`;
-        return row(to, name(target), undefined, sessionCount(group));
+        return <li key={to}>
+          <MyNavLink to={to}>
+            <span><bdi>{name(target)}</bdi></span>
+            <strong>{w.number(sessionCount(group))}</strong>
+            {arrow}
+          </MyNavLink>
+        </li>;
       })}</ul>
     </>;
   }
