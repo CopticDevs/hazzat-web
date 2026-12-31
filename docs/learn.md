@@ -25,6 +25,6 @@ Run `npm run lint`, `npm run build`, `npm run test-tooling` and `npm test -- --r
 
 ## Learn catalog
 
-Open **Learn** from the site menu or visit `/Learn`. Browse by season and service, or search for a hymn title in English or Arabic. Counts represent distinct learning sessions available in your selected content languages. A session can include several recordings. A hymn used in multiple services lists each matching location separately. Use Settings on the catalog to change content languages.
+Open **Learn** from the site menu or visit `/Learn`. Browse by season and service, or search for a hymn title in English or Arabic. Counts represent distinct learning sessions available in your selected content languages. A session can include several recordings. Search shows each hymn once. Select its name or arrow to open the first matching service in catalog order, or use the smaller links below to open another occurrence. Use Settings on the catalog to change content languages.
 
 The catalog reads the learning index and service metadata for a single v6 release. It skips services without eligible recordings and shows a retry option for incomplete loads. Opening a hymn uses the normal Learn reader URL. Browser Back and the reader breadcrumbs return to the catalog or search results.

@@ -63,11 +63,13 @@
   margin: 0;
   list-style: none;
 }
-.learn-catalog ul a {
+.learn-catalog li {
+  border-bottom: 1px solid var(--rule);
+}
+.learn-catalog li > a {
   font-size: 18px;
   min-height: 56px;
   padding: 13px 8px;
-  border-bottom: 1px solid var(--rule);
 }
 .learn-catalog ul a:hover, .learn-catalog ul a:focus-visible {
   background: var(--catalog-soft);
@@ -87,8 +89,18 @@
 .learn-catalog ul svg {
   font-size: 14px;
 }
-.learn-catalog h2 {
-  margin: 24px 8px 2px;
-  font-size: 20px;
-  font-weight: 600;
+.catalog-alternates {
+  display: grid;
+  justify-items: start;
+  padding: 0 8px 12px;
+  color: var(--muted-ink);
+  font-size: 15px;
+}
+.learn-catalog .catalog-alternates a {
+  color: var(--catalog-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-wrap: balance;
+  padding-block: 6px;
+  line-height: 1.4;
 }

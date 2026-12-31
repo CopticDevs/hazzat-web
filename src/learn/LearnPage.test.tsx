@@ -62,7 +62,7 @@ test('Arabic navigation groups bilingual matches, retains the search on Back and
   const search = await screen.findByRole('searchbox', { name: 'ابحث عن لحن' });
   expect(screen.getByRole('link', { name: 'سنوي ٢' })).toBeVisible();
   fireEvent.change(search, { target: { value: 'الصَّليب' } });
-  expect(screen.getAllByRole('heading', { name: 'لحن الصليب' })).toHaveLength(1);
+  expect(screen.getByRole('link', { name: /لحن الصليب.*باكر/ })).toBeVisible();
   expect(screen.getAllByRole('link')).toHaveLength(2);
   fireEvent.change(search, { target: { value: 'CROSS' } });
   const link = screen.getByRole('link', { name: /باكر/ });
@@ -70,6 +70,34 @@ test('Arabic navigation groups bilingual matches, retains the search on Back and
   fireEvent.click(link);
   fireEvent.click(screen.getByRole('button', { name: 'Return to CROSS' }));
   expect(await screen.findByRole('searchbox')).toHaveValue('CROSS');
+});
+
+test('Cross has one linked title plus a link for every other service', async () => {
+  const items = ['first', 'second', 'third', 'fourth'].map(id => ({
+    ...catalog.items[0], service: { ...catalog.items[0].service, id, name: id },
+  }));
+  jest.mocked(HymnsDataProvider.prototype.getLearnCatalog).mockResolvedValueOnce({ items, partial: false });
+  open('/Learn?lang=en&q=Cross');
+  const result = await screen.findByRole('listitem');
+  const links = within(result).getAllByRole('link');
+  expect(links).toHaveLength(4);
+  expect(links[0]).toHaveAccessibleName('Hymn of the Cross Annual · first · Coptic');
+  items.forEach(({ service }, index) => {
+    expect(links[index]).toHaveAttribute('href', `/Seasons/annual/services/${service.id}/hymns/cross/learn?lang=en`);
+  });
+  items.slice(1).forEach(({ service }, index) => {
+    expect(links[index + 1]).toHaveAccessibleName('Annual · ' + service.name);
+  });
+  fireEvent.click(links[3]);
+  fireEvent.click(screen.getByRole('button', { name: 'Return to Cross' }));
+  expect(await screen.findByRole('searchbox')).toHaveValue('Cross');
+});
+
+test('the first available service becomes primary after language filtering', async () => {
+  localStorage.setItem('hazzat.reader-settings', JSON.stringify({ contentLanguages: ['English'] }));
+  open('/Learn?lang=en&q=Cross');
+  expect(await screen.findByRole('link')).toHaveAccessibleName('Hymn of the Cross Annual · Evening · English');
+  expect(screen.queryByText('Also in')).toBeNull();
 });
 
 test('Settings refilters the catalog while keeping the navigation language', async () => {
