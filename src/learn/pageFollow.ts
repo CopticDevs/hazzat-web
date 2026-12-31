@@ -1,8 +1,9 @@
 // Compare page coordinates with the visible reading area. The renderer still
 // owns the dot and its timing. This adapter never seeks or changes notation.
 export function pageFollow(score: HTMLElement, suspend: () => void, onOutside: (outside: boolean) => void) {
-  const toolbar = document.querySelector<HTMLElement>('.reader-tools');
-  const dock = score.closest('.learn-hymn')?.querySelector<HTMLElement>('.learn-dock');
+  const hymn = score.closest('.learn-hymn');
+  const toolbar = hymn?.querySelector<HTMLElement>('.learn-header');
+  const dock = hymn?.querySelector<HTMLElement>('.learn-dock');
   const laser = score.querySelector<HTMLElement>('.laser');
   let lastMove = -Infinity;
   let tracking = true;

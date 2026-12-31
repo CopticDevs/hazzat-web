@@ -55,7 +55,7 @@ function createProvider() {
         return { data };
     });
     (axios.create as jest.Mock).mockReturnValue({ get });
-    return { provider: new HymnsDataProvider("ar", "", origin, { useV6: true }), get, content };
+    return { provider: new HymnsDataProvider("ar", "", origin, { useV6: true }), get, content, objects };
 }
 
 beforeEach(() => ContentResourceClient.clear());
@@ -123,3 +123,34 @@ datasetTest("preserves the published Phase 1 service view and variation payloads
     expect(checked).toBe(84);
     expect(current.get.mock.calls.every(([url]) => url.startsWith("/v6/") && !url.includes("/hymns/"))).toBe(true);
 }, 60_000);
+
+it("loads only Learn metadata, keeps valid placements and retries failed services", async () => {
+    const { provider, get, objects } = createProvider();
+    const offer = { sessionId: "s", title: { en: "Lesson" }, language: "english",
+        recordings: [{ id: "r", formats: ["text"] }] };
+    objects["learning/index.json"] = { schemaVersion: 1, sessions: ["s"], audio: {} };
+    for (const id of ["morning", "evening", "night"]) {
+        const service = objects["seasons/annual/services/" + id + ".json"] as { hymns: { learning: unknown }[] };
+        service.hymns[0].learning = [offer];
+    }
+    const path = "seasons/annual/services/evening.json";
+    const saved = objects[path];
+    delete objects[path];
+    const signal = new AbortController().signal;
+    const partial = await provider.getLearnCatalog(signal);
+    expect(partial.partial).toBe(true);
+    expect(partial.items.map(item => item.service.id)).toEqual(["morning"]);
+    objects[path] = saved;
+    const complete = await provider.getLearnCatalog(signal);
+    expect(complete.partial).toBe(false);
+    expect(complete.items.map(item => item.service.id).sort()).toEqual(["evening", "morning"]);
+    expect(get.mock.calls.some(([url]) => /\/(content|audio|playback|sessions)\//.test(url))).toBe(false);
+    expect(get.mock.calls.filter(([url]) => url === "/v6/manifest.json")).toHaveLength(1);
+});
+
+it("does not scan services for a release with no Learn sessions", async () => {
+    const { provider, get, objects } = createProvider();
+    objects["learning/index.json"] = { schemaVersion: 1, sessions: [], audio: {} };
+    await expect(provider.getLearnCatalog(new AbortController().signal)).resolves.toEqual({ items: [], partial: false });
+    expect(get).toHaveBeenCalledTimes(2);
+});

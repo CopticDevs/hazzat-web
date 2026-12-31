@@ -1,5 +1,5 @@
 import { useEligible } from "../learn/useEligible";
-import { lazy, Suspense, useMemo, useContext, useEffect, useState } from "react";
+import { lazy, Suspense, type ReactNode, useMemo, useContext, useEffect, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { EnvironmentContext } from "../Contexts/Environment/EnvironmentContext";
 import { strings } from "../l8n";
@@ -11,6 +11,7 @@ import { StringMap } from "../Types/StringMap";
 import BreadCrumb from "./BreadCrumb";
 import ReaderContents from "./ReaderContents";
 import ContentLoadError from "./ContentLoadError";
+import { useReaderSettings } from "./UserSettingsChanger";
 import ContentPageSettingPane from "./ContentPageSettingPane";
 import FormatBar from "./FormatBar";
 import HymnNavigation from "./HymnNavigation";
@@ -21,10 +22,11 @@ const Learn = lazy(() => import("../learn/Learn"));
 export default function HymnContentFromService({ seasonInfo, learn }: { seasonInfo: ISeasonInfo; learn?: boolean }) {
     const { seasonId = "", serviceId = "", hymnId, formatId: routeFormat = "" } = useParams();
     const formatId = learn ? "learn" : routeFormat;
-    const { key: locationKey } = useLocation();
+    const { key: locationKey, state } = useLocation();
     const { languageProperties } = useContext(LanguageContext);
     const { environmentProperties } = useContext(EnvironmentContext);
     const eligible = useEligible();
+    const settings = useReaderSettings();
     const [service, setService] = useState<IServiceInfo>();
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
@@ -68,19 +70,36 @@ export default function HymnContentFromService({ seasonInfo, learn }: { seasonIn
     }
     if (!learn && !formatsMap[formatId]) return <InvalidAddressMessage />;
 
+    const readerTools = (controls?: ReactNode) => (
+        <ContentPageSettingPane>
+            {controls}
+            {hymns.length > 1 && <HymnNavigation key={locationKey} hymns={hymns} hymnId={hymnId}
+                servicePath={servicePath} serviceName={service.displayName} seasonName={seasonInfo.displayName} formatId={formatId} />}
+            {settings.button}
+        </ContentPageSettingPane>
+    );
+    const fromCatalog = learn && selectedHymn && typeof state?.learnQuery === "string";
     return <>
-        <BreadCrumb items={[
+        <BreadCrumb items={fromCatalog ? [
+            { title: strings.learn, path: "/Learn" },
+            ...(state.learnQuery ? [{
+                title: languageProperties.isRtl ? "نتائج البحث" : "Search results",
+                path: "/Learn?q=" + encodeURIComponent(state.learnQuery)
+            }] : [
+                { title: seasonInfo.displayName, path: `/Learn/${seasonId}` },
+                { title: service.displayName, path: `/Learn/${seasonId}/${serviceId}` }
+            ]),
+            { title: selectedHymn.displayName }
+        ] : [
             { title: strings.seasons, path: "/Seasons" },
             { title: seasonInfo.displayName, path: `/Seasons/${seasonId}` },
             { title: selectedHymn ? `${service.displayName}: ${selectedHymn.displayName}` : service.displayName }
         ]} />
-        <ContentPageSettingPane>
-            {hymns.length > 1 && <HymnNavigation key={locationKey} hymns={hymns} hymnId={hymnId}
-                servicePath={servicePath} serviceName={service.displayName} seasonName={seasonInfo.displayName} formatId={formatId} />}
-        </ContentPageSettingPane>
+        {settings.dialog}
+        {!learn && readerTools()}
         <FormatBar title={title ?? service.displayName} formatsMap={formatsMap} activeFormatId={formatId} />
         <div data-hymn-reader={hymnId ? "" : undefined}>
-            {learn ? <Suspense fallback={<LoadingSpinner />}><Learn key={servicePath + hymnId} hymns={learnHymns} /></Suspense> :
+            {learn ? <Suspense fallback={<LoadingSpinner />}><Learn key={servicePath + hymnId} hymns={learnHymns} readerTools={readerTools} /></Suspense> :
             <ReaderContents key={`${seasonId}/${serviceId}/${hymnId ?? ""}/${formatId}`} formatId={formatId}
                 view={{ view_type: hymnId ? "hymn" : "service", season_id: seasonId, service_id: serviceId, hymn_id: hymnId }}
                 entries={shownHymns.flatMap(hymn => {

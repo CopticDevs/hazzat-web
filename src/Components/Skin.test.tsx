@@ -105,8 +105,17 @@ test('changing language updates document semantics without resetting reader pref
     expect(document.documentElement).toHaveAttribute('dir', 'ltr');
 });
 
-test('laser preferences survive reopening settings and invalid saved values use the defaults', () => {
-    localStorage.setItem('hazzat.reader-settings', JSON.stringify({ laser: { color: 'pink', size: 80 }, size: 20 }));
+test.each([[22, '18'], [16, '16'], [11, '11'], [6, '10'], [9.5, '14'], [undefined, '14']])(
+    'saved laser size %s opens at %s px', (size, expected) => {
+        localStorage.setItem('hazzat.reader-settings', JSON.stringify({ laser: { size } }));
+        render(<UserSettingProvider><UserSettingsChanger /></UserSettingProvider>);
+        userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+        expect(screen.getByRole('slider', { name: 'Pointer size' })).toHaveValue(expected);
+    }
+);
+
+test('laser preferences stay within the slider range and survive reopening settings', () => {
+    localStorage.setItem('hazzat.reader-settings', JSON.stringify({ laser: { color: 'pink', size: 22 }, size: 20 }));
     const open = () => {
         const view = render(<UserSettingProvider><UserSettingsChanger /></UserSettingProvider>);
         userEvent.click(screen.getByRole('button', { name: 'Settings' }));
@@ -115,13 +124,15 @@ test('laser preferences survive reopening settings and invalid saved values use 
     const view = open();
     expect(screen.getByRole('radio', { name: 'Red' })).toBeChecked();
     const slider = screen.getByRole('slider', { name: 'Pointer size' });
-    expect(slider).toHaveValue('16');
+    expect(slider).toHaveAttribute('min', '10');
+    expect(slider).toHaveAttribute('max', '18');
     userEvent.click(screen.getByRole('radio', { name: 'Green' }));
-    fireEvent.change(slider, { target: { value: '22' } });
+    expect(JSON.parse(localStorage.getItem('hazzat.reader-settings')!).laser.size).toBe(18);
+    fireEvent.change(slider, { target: { value: '10' } });
     view.unmount();
     open();
     expect(screen.getByRole('radio', { name: 'Green' })).toBeChecked();
-    expect(screen.getByRole('slider', { name: 'Pointer size' })).toHaveValue('22');
+    expect(screen.getByRole('slider', { name: 'Pointer size' })).toHaveValue('10');
     expect(JSON.parse(localStorage.getItem('hazzat.reader-settings')!).size).toBe(20);
 });
 

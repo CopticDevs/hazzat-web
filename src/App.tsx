@@ -21,6 +21,8 @@ import "./css/hazzat.css";
 import "./fonts/fonts.css";
 import { LanguageContext } from "./LanguageContext";
 
+const LearnPage = lazy(() => import("./learn/LearnPage"));
+
 // The local-only preview is tree-shaken out of production builds.
 const SoundCloudPrototypePage = process.env.NODE_ENV === "development"
     ? lazy(() => import("./Components/SoundCloudPrototypePage")) : undefined;
@@ -48,6 +50,10 @@ function App() {
                                     </Suspense>} />}
                                 <Route path="/" element={<Home navItems={AppSettings.navigationMenuItems} />} />
                                 <Route path="/Seasons/*" element={<SeasonsPage />} />
+                                <Route path="/Learn/:seasonId?/:serviceId?" element={
+                                    <Suspense fallback={<MainPaper size={Size.Wide}>{strings.loading}</MainPaper>}>
+                                        <LearnPage />
+                                    </Suspense>} />
                                 <Route path="/Search" element={<GlobalSearchPage />} />
                                 <Route path="/Types/*" element={<Navigate to="/Seasons" replace />} />
                                 <Route path="/Tunes/*" element={<Navigate to="/Seasons" replace />} />
