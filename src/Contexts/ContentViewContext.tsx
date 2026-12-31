@@ -11,7 +11,8 @@ export interface ContentView {
     hymn_id?: string;
 }
 export type ReaderContentState = 'available' | 'no_selected_language_content' | 'empty';
-type ReaderDetails = { content_format: ReaderFormat; content_state: Exclude<ReaderContentState, 'empty'> };
+export type LearnAvailability = 'available' | 'other_languages' | 'none';
+type ReaderDetails = { learn_availability?: LearnAvailability; content_format: ReaderFormat; content_state: Exclude<ReaderContentState, 'empty'> };
 const ContentViewContext = createContext<(view: ContentView, reader?: ReaderDetails) => void>(() => {});
 export const useContentView = () => useContext(ContentViewContext);
 const RecordingStartContext = createContext<((identity: string) => boolean) | undefined>(undefined);

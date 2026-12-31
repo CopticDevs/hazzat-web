@@ -5,7 +5,6 @@ import { speeds, type timeline } from '../../vendor/learning/practice';
 import type { Words } from './labels';
 import type { Picking } from './selection';
 import type { useMedia, Loop } from './media';
-import { trackAnalyticsEvent } from '../analytics';
 
 type Props = {
   words: Words;
@@ -127,7 +126,7 @@ export default function Dock({
             <button
               key={i}
               onClick={() => {
-                repeat(range);
+                repeat({ ...range, section: track.spots[i].id });
                 setMenu(false);
               }}
             >
@@ -198,7 +197,7 @@ export default function Dock({
                   const spot = track.spots[+e.target.value];
                   seek(spot.ms);
                   setMenu(false);
-                  trackAnalyticsEvent('learn_jump', { kind: spot.type });
+                  media.report('learn_jump', { kind: spot.type, learn_section: spot.id });
                 }}
               >
                 <option value="" disabled>
