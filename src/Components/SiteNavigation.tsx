@@ -42,7 +42,7 @@ export default function SiteNavigation({ id, navItems, footer = false }: Props) 
                 if ((event.target as Element).closest("a[href]")) setExpanded(false);
             }}>
             {navItems.filter(item => !item.disabled).map(item => <li key={item.id}>
-                <MyNavLink to={item.location} end><LocalizedMessage of={item.id} /></MyNavLink>
+                <MyNavLink to={item.location} end={item.id !== "learn"}><LocalizedMessage of={item.id} /></MyNavLink>
             </li>)}
             {!footer && <li><MyNavLink to="/Search"><FontAwesomeIcon icon={faSearch} /> <LocalizedMessage of="search" /></MyNavLink></li>}
             {footer && <LanguageSwitcher />}

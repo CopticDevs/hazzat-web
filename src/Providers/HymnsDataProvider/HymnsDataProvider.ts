@@ -1,3 +1,4 @@
+import type { LearnCatalog } from "../../learn/catalog";
 import { discover, readIndex } from "../../learn/discovery";
 import axios, { AxiosInstance } from "axios";
 import { IHymnsDataProvider } from "./IHymnsDataProvider";
@@ -49,8 +50,8 @@ export class HymnsDataProvider implements IHymnsDataProvider {
         return createContentPaths(manifest.releaseId);
     }
 
-    private async readSeasons(): Promise<ISeasonInfo[]> {
-        return this.read((await this.contentPaths()).seasons(), data => {
+    private async readSeasons(paths?: ReturnType<typeof createContentPaths>): Promise<ISeasonInfo[]> {
+        return this.read((paths ?? await this.contentPaths()).seasons(), data => {
             if (!Array.isArray(data)) throw new Error("Invalid season metadata");
             for (const season of data) validateEnglishTitle(season?.name);
             return data as ISeasonInfo[];
@@ -66,6 +67,47 @@ export class HymnsDataProvider implements IHymnsDataProvider {
         const path = paths.service(seasonId, serviceId);
         if (!this.useV6) return this.read(path, data => validateService(data, seasonId, serviceId));
         return this.read<unknown>(path).then(data => readV6Service(data, seasonId, serviceId));
+    }
+
+    /** Pin the entire catalog to one release. Do not resolve scores or playback files here. */
+    public async getLearnCatalog(signal: AbortSignal): Promise<LearnCatalog> {
+        const result: LearnCatalog = { items: [], partial: false };
+        if (!this.useV6) return result;
+        const paths = await this.contentPaths();
+        const root = paths.learning();
+        const index = await this.read(root + "index.json", readIndex).catch(error => {
+            // Older releases may predate the optional learning index.
+            if ([403, 404].includes(error.response?.status)) return undefined;
+            throw error;
+        });
+        if (!index?.sessions.length || signal.aborted) return result;
+        const seasons = await this.readSeasons(paths);
+        const jobs = seasons.flatMap(season => (season.serviceIds ?? []).map(id => ({ season, id })));
+        // Stop queuing work on navigation without cancelling shared in-flight reads.
+        let next = 0;
+        const worker = async () => {
+            while (!signal.aborted && next < jobs.length) {
+                const { season, id } = jobs[next++];
+                try {
+                    const service = await this.readServiceRecord(paths, season.id, id);
+                    for (const hymn of service.hymns) {
+                        const learning = discover(hymn, index, root);
+                        if (!learning || !hymn.name) continue;
+                        result.items.push({
+                            season, service,
+                            hymn: { id: hymn.hymnId, name: hymn.name, nameAr: hymn.nameAr, order: hymn.order },
+                            offers: learning.offers,
+                        });
+                    }
+                } catch {
+                    result.partial = true;
+                }
+            }
+        };
+        await Promise.all(Array.from({ length: 4 }, worker));
+        result.items.sort((a, b) => a.season.order - b.season.order ||
+            a.service.order - b.service.order || a.hymn.order - b.hymn.order);
+        return result;
     }
 
     public async getServiceSummary(seasonId: string, serviceId: string): Promise<IServiceInfo | undefined> {

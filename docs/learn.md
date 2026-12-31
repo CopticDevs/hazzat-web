@@ -22,3 +22,9 @@ Run `npm run lint`, `npm run build`, `npm run test-tooling` and `npm test -- --r
 - Try two chanters on shared and missing passages. Test both choices in the missing passage prompt.
 - Check the speed, manual and automatic jump spots, named and custom loops, stacked notes, wrap fades and resuming follow after a manual scroll.
 - Check narrow and wide text translations, dark mode, Arabic numerals and left-to-right controls and seeking in every language, and playback after a paused seek on iPhone Safari.
+
+## Learn catalog
+
+Open **Learn** from the site menu or visit `/Learn`. Browse by season and service, or search for a hymn title in English or Arabic. Counts represent distinct learning sessions available in your selected content languages. A session can include several recordings. A hymn used in multiple services lists each matching location separately. Use Settings on the catalog to change content languages.
+
+The catalog reads the learning index and service metadata for a single v6 release. It skips services without eligible recordings and shows a retry option for incomplete loads. Opening a hymn uses the normal Learn reader URL. Browser Back and the reader breadcrumbs return to the catalog or search results.
