@@ -2,15 +2,15 @@ import { useCallback, useContext, useEffect, useState } from 'react';
 import { serializeContentLanguages } from '../ContentLanguages';
 import { UserSettingsContext } from '../Contexts/UserSettingsContext';
 import { readerFormats } from '../analytics';
-import { ContentView, ReaderContentState, useContentView } from '../Contexts/ContentViewContext';
+import { ContentView, LearnAvailability, ReaderContentState, useContentView } from '../Contexts/ContentViewContext';
 import { IVariationInfo } from '../Providers/HymnsDataProvider/Models/IVariationInfo';
 import Content from './Content';
 
 interface Entry { id: string; title: string; variations: IVariationInfo<any>[] }
-interface Props { view: ContentView; formatId: string; entries: Entry[] }
+interface Props { availability?: LearnAvailability; view: ContentView; formatId: string; entries: Entry[] }
 
 /** A service reader is one view, not one event for every hymn or variation. */
-export default function ReaderContents({ view, formatId, entries }: Props) {
+export default function ReaderContents({ availability, view, formatId, entries }: Props) {
     const report = useContentView();
     const { userSettings } = useContext(UserSettingsContext);
     const combination = serializeContentLanguages(userSettings.contentLanguages);
@@ -28,8 +28,8 @@ export default function ReaderContents({ view, formatId, entries }: Props) {
         // hymn cannot mask available content in another.
         const state = values.includes('available') ? 'available'
             : values.length && values.every(Boolean) && values.includes('no_selected_language_content') ? 'no_selected_language_content' : undefined;
-        if (state) report({ view_type, season_id, service_id, hymn_id }, { content_format: format, content_state: state });
-    }, [report, view_type, season_id, service_id, hymn_id, formatId, entries, states, combination]);
+        if (state) report({ view_type, season_id, service_id, hymn_id }, { content_format: format, content_state: state, ...(availability && { learn_availability: availability }) });
+    }, [availability, report, view_type, season_id, service_id, hymn_id, formatId, entries, states, combination]);
     return <>{entries.map(entry => <ReaderEntry key={entry.id} entry={entry} view={view} formatId={formatId} onState={onState} />)}</>;
 }
 

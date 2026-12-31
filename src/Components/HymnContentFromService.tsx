@@ -100,7 +100,10 @@ export default function HymnContentFromService({ seasonInfo, learn }: { seasonIn
         <FormatBar title={title ?? service.displayName} formatsMap={formatsMap} activeFormatId={formatId} />
         <div data-hymn-reader={hymnId ? "" : undefined}>
             {learn ? <Suspense fallback={<LoadingSpinner />}><Learn key={servicePath + hymnId} hymns={learnHymns} readerTools={readerTools} /></Suspense> :
-            <ReaderContents key={`${seasonId}/${serviceId}/${hymnId ?? ""}/${formatId}`} formatId={formatId}
+            <ReaderContents
+                availability={!selectedHymn ? undefined : eligible(selectedHymn) ? 'available'
+                    : selectedHymn.learning?.offers.length ? 'other_languages' : 'none'}
+                key={`${seasonId}/${serviceId}/${hymnId ?? ""}/${formatId}`} formatId={formatId}
                 view={{ view_type: hymnId ? "hymn" : "service", season_id: seasonId, service_id: serviceId, hymn_id: hymnId }}
                 entries={shownHymns.flatMap(hymn => {
                     const format = hymn.formats?.find(f => f.id === formatId);

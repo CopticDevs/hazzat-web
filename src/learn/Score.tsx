@@ -9,9 +9,10 @@ import { laserColor, readerColor, UserSettingsContext } from '../Contexts/UserSe
 import { previewRange } from './previewRange';
 import { selectionCues, type Edge } from './selection';
 import type { Words } from './labels';
-import { trackAnalyticsEvent } from '../analytics';
+import type { Report } from './insights';
 type Reader = Awaited<ReturnType<typeof mountReader>>;
 type Props = {
+  report?: Report;
   take: Take;
   view: View;
   transport: Transport;
@@ -26,6 +27,7 @@ type Props = {
 };
 export default function Score({
   take,
+  report,
   view,
   transport,
   translations,
@@ -175,8 +177,8 @@ export default function Score({
     };
   }, [reader, take, view, transport, translations, theme, hazzatFontColor, size]);
   useLayoutEffect(() => {
-    if (warning) trackAnalyticsEvent('learn_error', { reason: 'notation', view });
-  }, [warning, view]);
+    if (warning) report?.('learn_error', { reason: 'notation', view });
+  }, [warning, view, report]);
   return (
     <>
       <span hidden id={keyboardHelp}>{picking ? words.keyboard : words.keyboardSeek}</span>

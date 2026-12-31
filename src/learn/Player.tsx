@@ -5,7 +5,7 @@ import { timeline, views, type Take } from '../../vendor/learning/practice';
 import { planSwitch, type SwitchPlan } from '../../vendor/learning/switch';
 import type { mountReader } from '../../vendor/learning/renderer';
 import { readPreference, savePreference } from '../sitePreferences';
-import { trackAnalyticsEvent } from '../analytics';
+import { lessonFields, practiceFields } from './insights';
 import type { Words } from './labels';
 import type { Entry } from './load';
 import { useMedia, type Loop } from './media';
@@ -15,6 +15,7 @@ import Toolbar from './Toolbar';
 import Dock from './Dock';
 type Props = {
   readerTools?: (controls?: ReactNode) => ReactNode;
+  placement?: Record<string, string>;
   choices: Entry[];
   entry: Entry;
   recordingId: string | null;
@@ -36,6 +37,7 @@ export function initial(take: Take) {
 export default function Player({
   readerTools = controls => controls,
   choices,
+  placement,
   entry,
   recordingId,
   requested,
@@ -58,7 +60,10 @@ export default function Player({
   const [translate, setTranslate] = useState(() => readPreference('hazzat.learn.translate') !== 'false');
   const [offerSwitch, setOffer] = useState<{ next: Take; plan: Exclude<SwitchPlan, { kind: 'match' }> }>();
   const [picking, setPicking] = useState<Picking>();
-  const media = useMedia(take, !collapsed);
+  const fields = useMemo(() => ({
+    ...placement, ...lessonFields(entry, take, view),
+  }), [placement, entry, take, view]);
+  const media = useMedia(take, !collapsed, fields);
   const { transport, audio, ms, setLoop, loop, activate } = media;
   useEffect(() => {
     setPicking(undefined);
@@ -86,7 +91,7 @@ export default function Player({
     setOffer(undefined);
     activate(next, result.timeMs, !audio.paused);
     choose(entry, next, view);
-    trackAnalyticsEvent('learn_switch', { recording_id: next.doc.recordingId });
+    media.report('learn_switch', lessonFields(entry, next, view));
   }
   function selectOrSeek(start: number, end: number) {
     if (!picking) return seek(start);
@@ -96,16 +101,16 @@ export default function Player({
     const at = Math.min(duration, Math.max(0, position));
     setOffer(undefined);
     setLoop(undefined);
-    transport?.seek(at);
+    media.seek(at);
     reader.current?.resumeFollow();
   }
   function repeat(l: Loop) {
     setLoop(l);
     setPicking(undefined);
-    transport!.seek(l.start);
+    media.seek(l.start);
     reader.current?.resumeFollow();
     media.play(transport!);
-    trackAnalyticsEvent('learn_repeat', { view });
+    media.report('learn_repeat', { view, ...practiceFields(l) });
   }
   function toggle() {
     if (!transport) return;
@@ -121,7 +126,7 @@ export default function Player({
       seek(0);
     reader.current?.resumeFollow();
     media.play(transport);
-    trackAnalyticsEvent('learn_play', { recording_id: doc.recordingId, view });
+    media.report('learn_play', { view });
   }
   const recordingName = (t: Take) => {
     const name = w.name(t.doc.chanterName);
@@ -168,7 +173,7 @@ export default function Player({
               setOffer(undefined);
               savePreference(preference, v);
               choose(entry, take, v);
-              trackAnalyticsEvent('learn_view', { view: v });
+              media.report('learn_view', { view: v, learn_notation: v });
             }}
             translations={view === 'text' && languages.length > 1 ? translate : undefined}
             onTranslate={show => {
@@ -186,6 +191,7 @@ export default function Player({
           </div>
           {transport && (
             <Score
+              report={media.report}
               {...{ take, view, transport, reader, ms }}
               range={picking ? picking.range : loop}
               picking={!!picking}

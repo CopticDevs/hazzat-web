@@ -87,7 +87,7 @@ it.each(Object.entries(readerFormats))('direct hymn format %s reports canonical 
     await waitFor(() => expect(views()).toHaveLength(1));
     await flush();
     expect(views()).toEqual([{ event_category: 'Engagement', view_type: 'hymn', season_id: 'annual', service_id: 'vespers', hymn_id: 'first',
-        content_format: expected, content_languages: 'en+cop+ar', content_state: 'available' }]);
+        learn_availability: 'none', content_format: expected, content_languages: 'en+cop+ar', content_state: 'available' }]);
     expect(analytics.mock.calls.map(call => call[1])).toEqual(['hymn_view', formatViewEvents[expected!], 'content_languages_en_cop_ar_view']);
     expect(analytics.mock.calls.every(call => JSON.stringify(call[2]) === JSON.stringify(views()[0]))).toBe(true);
     expect(JSON.stringify(analytics.mock.calls)).not.toMatch(/Private|Variation name|video-id|soundcloud|musicXml/);
@@ -340,4 +340,34 @@ it('invalid or empty audio metadata cannot masquerade as a displayed audio forma
         entries={[{ id: 'a', title: 'Empty audio', variations: [variation({ ...content[4], audioFilePath: 'https://invalid.example/file.mp3' })] }]} />
     </ContentViewProvider></MemoryRouter>);
     await screen.findByText('Empty audio'); await flush(); expect(views()).toEqual([]); expect(formatCalls()).toHaveLength(0); expect(languageCalls()).toHaveLength(0);
+});
+
+it.each([
+    ['english', 'available'], ['coptic', 'other_languages'],
+])('distinguishes %s lessons and reports only a visible Learn link once', async (language, expected) => {
+    localStorage.setItem('hazzat.reader-settings', JSON.stringify({ contentLanguages: [ContentLanguage.English] }));
+    const learning = { offers: [{ language }] } as unknown as NonNullable<typeof service.hymns>[number]['learning'];
+    jest.mocked(HymnsDataProvider.prototype.getService).mockResolvedValue({
+        ...service, hymns: service.hymns!.map(h => ({ ...h, learning })),
+    });
+    const previous = window.IntersectionObserver;
+    let notify: ((visible: boolean) => void) | undefined;
+    window.IntersectionObserver = jest.fn((callback: IntersectionObserverCallback) => ({
+        observe(target: Element) {
+            if (target.hasAttribute('data-learn-link')) notify = visible =>
+                callback([{ isIntersecting: visible } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+        },
+        disconnect() {}, unobserve() {},
+    })) as unknown as typeof IntersectionObserver;
+    try {
+        render(router(`${base}/hymns/first/formats/1`));
+        await waitFor(() => expect(views()[0]?.learn_availability).toBe(expected));
+        notify?.(false);
+        expect(events(['learn_impression'])).toHaveLength(0);
+        notify?.(true);
+        notify?.(true);
+        expect(events(['learn_impression'])).toHaveLength(expected === 'available' ? 1 : 0);
+    } finally {
+        window.IntersectionObserver = previous;
+    }
 });
