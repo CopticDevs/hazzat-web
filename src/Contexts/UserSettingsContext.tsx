@@ -13,7 +13,7 @@ export function readerColor(color: string): string {
 export const laserColors = ["red", "yellow", "green", "blue", "neutral"] as const;
 type LaserColor = typeof laserColors[number];
 type Laser = { color: LaserColor; size: number };
-export const laserSizes = { min: 10, max: 22 };
+export const laserSizes = { min: 6, max: 16, default: 11 };
 // sRGB values resolved by the iOS app's LaserColor on iOS 27.2.
 const laserPalette = {
     light: { red: "#ff3b30", yellow: "#ffcc00", green: "#34c759", blue: "#0088ff", neutral: "#000000" },
@@ -25,7 +25,9 @@ export function laserColor(color: LaserColor, dark: boolean) {
 function parseLaser(value?: Partial<Laser>): Laser {
     return {
         color: value?.color && laserColors.includes(value.color) ? value.color : "red",
-        size: typeof value?.size === "number" && Number.isInteger(value.size) && value.size >= laserSizes.min && value.size <= laserSizes.max ? value.size : 16
+        size: typeof value?.size === "number" && Number.isInteger(value.size)
+            ? Math.min(laserSizes.max, Math.max(laserSizes.min, value.size))
+            : laserSizes.default
     };
 }
 
