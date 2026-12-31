@@ -75,3 +75,41 @@ following in DebugView before promotion.
 3. Repeat 15 seconds four times at half speed. Expect about 120 practice seconds and 15 distinct seconds.
 4. Change notation and switch chanters. Confirm each batch belongs to the correct recording and view.
 5. Repeat with tracking blocked. Playback, navigation and practice controls should remain usable.
+
+## Learning Diagnostics
+
+Use dates after the website rollout. Earlier learn_error events cannot supply the new fields.
+Start with the daily trend and error rates by hymn, notation, browser and device. Then inspect
+incident and recovery counts by category, failure, impact, hymn, media code, notation group and
+recording revision. A high rate on a small number of views warrants checking the counts first.
+
+| Event | GA4 event metrics |
+| --- | --- |
+| learn_exposure | learn_views = 1 and learn_affected_views = 0 for each recording and notation view or failed opening |
+| learn_error | learn_incidents = 1 and learn_affected_views = 1 on the first incident in the view, 0 thereafter |
+| learn_recovered | learn_recoveries = 1 with the original incident dimensions |
+
+Calculate Learn error rate pct as 100 × sum(learn_affected_views) / sum(learn_views).
+Leave it undefined when there are no views. Changing recording or notation starts a new view.
+Pausing, seeking and speed changes do not. Keep healthy views in the denominator by avoiding
+filters on error-only dimensions when calculating rates. Use incident counts for those breakdowns.
+
+* reason groups media, notation, unavailable and link incidents. learn_failure identifies the
+  specific failure. learn_impact distinguishes playback_blocked, laser_affected and score_unavailable.
+* media_error_code uses the browser media code when present (1 aborted, 2 network, 3 decode,
+  4 unsupported source). A rejected Play request can have no media code.
+* learn_group and learn_glyph identify a score location when verified against published notation.
+  recording_id and sync_revision_id identify the published recording and timing data when available.
+  Raw exception messages and renderer warnings are excluded.
+* Duplicate signals for the same pending interruption count once. Separate unresolved groups can
+  produce several incidents in one affected view. Recovery requires observed playback progress
+  after a media failure or successful load retry, or a clean score render after a notation issue.
+  Choosing another recording after a broken link does not establish recovery. Closing the page
+  can leave recovery unobserved. Recoveries can also fall in a later reporting period.
+
+### Diagnostic checks
+
+Use isolated test analytics on PPE. Check that a rejected Play followed by a media error counts
+once, seeking alone does not recover it, and resumed playback does. Retry a failed recording load
+and verify the recording identity on recovery. Simulate two unresolved score groups and check
+for two incidents, one affected view and no lyrics or raw error messages in the event fields.

@@ -15,6 +15,7 @@ import Toolbar from './Toolbar';
 import Dock from './Dock';
 type Props = {
   readerTools?: (controls?: ReactNode) => ReactNode;
+  onProgress?: (recordingId: string) => void;
   placement?: Record<string, string>;
   choices: Entry[];
   entry: Entry;
@@ -38,6 +39,7 @@ export default function Player({
   readerTools = controls => controls,
   choices,
   placement,
+  onProgress,
   entry,
   recordingId,
   requested,
@@ -63,7 +65,7 @@ export default function Player({
   const fields = useMemo(() => ({
     ...placement, ...lessonFields(entry, take, view),
   }), [placement, entry, take, view]);
-  const media = useMedia(take, !collapsed, fields);
+  const media = useMedia(take, !collapsed, fields, onProgress);
   const { transport, audio, ms, setLoop, loop, activate } = media;
   useEffect(() => {
     setPicking(undefined);
@@ -191,7 +193,7 @@ export default function Player({
           </div>
           {transport && (
             <Score
-              report={media.report}
+              diagnostics={media.diagnostics}
               {...{ take, view, transport, reader, ms }}
               range={picking ? picking.range : loop}
               picking={!!picking}

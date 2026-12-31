@@ -461,13 +461,61 @@ test('opening a lesson records the default notation and catalog identity without
     );
     expect(await screen.findByRole('region', { name: 'Notation' })).toBeVisible();
     unmount();
-    expect(tag).toHaveBeenCalledTimes(1);
+    expect(tag).toHaveBeenCalledTimes(2);
+    expect(tag).toHaveBeenCalledWith('event', 'learn_exposure', expect.objectContaining({ learn_views: 1, sync_revision_id: 'v' }));
     expect(tag).toHaveBeenCalledWith('event', 'learn_open', expect.objectContaining({
       learn_entry: 'catalog', season_id: 'annual', service_id: 'service', hymn_id: 'h',
       learn_lesson: 'lesson', learn_recording: 'voice', chanter_id: 'c', sung_language: 'coptic',
       learn_notation: 'text', nav_language: 'en',
     }));
     expect(JSON.stringify(tag.mock.calls)).not.toMatch(/private|abc|\.m4a/);
+  } finally {
+    window.gtag = original;
+    pause.mockRestore();
+    load.mockRestore();
+  }
+});
+
+test('a failed sync request retains verified IDs and only recovers after the retry plays', async () => {
+  const original = window.gtag;
+  const tag = jest.fn();
+  window.gtag = tag;
+  const pause = jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const load = jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  const fetch = global.fetch;
+  let fail = true;
+  global.fetch = async (url, options) => {
+    if (fail && String(url).endsWith(row.playback)) return { ok: false } as Response;
+    return fetch(url, options);
+  };
+  try {
+    const hymns = [hymn()];
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/hymns/h/learn/text/lesson/voice']}>
+        <Routes>
+          <Route path="/hymns/:hymnId/learn/:notation?/:sessionSlug?/:recordingSlug?"
+            element={<Learn hymns={hymns} />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const retry = await screen.findByRole('button');
+    expect(tag).toHaveBeenCalledWith('event', 'learn_error', expect.objectContaining({
+      reason: 'unavailable', learn_failure: 'sync_unavailable', hymn_id: 'h',
+      recording_id: 'r', sync_revision_id: 'v', learn_notation: 'text', learn_affected_views: 1,
+    }));
+    fail = false;
+    fireEvent.click(retry);
+    await screen.findByRole('region', { name: 'Notation' });
+    const audio = pause.mock.contexts[0] as HTMLMediaElement;
+    expect(tag.mock.calls.filter(c => c[1] === 'learn_recovered')).toHaveLength(0);
+    Object.defineProperty(audio, 'paused', { value: false });
+    fireEvent.playing(audio);
+    audio.currentTime = 0.2;
+    fireEvent.timeUpdate(audio);
+    expect(tag).toHaveBeenCalledWith('event', 'learn_recovered', expect.objectContaining({
+      reason: 'unavailable', recording_id: 'r', learn_recoveries: 1,
+    }));
+    unmount();
   } finally {
     window.gtag = original;
     pause.mockRestore();
