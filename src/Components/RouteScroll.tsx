@@ -15,6 +15,7 @@ export default function RouteScroll() {
     }, []);
     useEffect(() => {
         const sameReader = lastPath.current !== undefined && readerBase(lastPath.current) === readerBase(pathname) && readerBase(pathname).endsWith('/learn');
+        const editingSearch = action === "REPLACE" && state?.learnSearch && pathname === lastPath.current;
         lastPath.current = pathname;
         if (hash || sameReader) return;
         const returning = action === "POP" && positions.current.has(key);
@@ -32,6 +33,7 @@ export default function RouteScroll() {
             observer = new ResizeObserver(restore); observer.observe(document.body);
         }
         frame = window.requestAnimationFrame(() => {
+            if (editingSearch) return;
             restore();
             const main = document.getElementById("main-content");
             if (!main || action === "POP") return;

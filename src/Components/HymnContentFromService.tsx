@@ -22,7 +22,7 @@ const Learn = lazy(() => import("../learn/Learn"));
 export default function HymnContentFromService({ seasonInfo, learn }: { seasonInfo: ISeasonInfo; learn?: boolean }) {
     const { seasonId = "", serviceId = "", hymnId, formatId: routeFormat = "" } = useParams();
     const formatId = learn ? "learn" : routeFormat;
-    const { key: locationKey } = useLocation();
+    const { key: locationKey, state } = useLocation();
     const { languageProperties } = useContext(LanguageContext);
     const { environmentProperties } = useContext(EnvironmentContext);
     const eligible = useEligible();
@@ -78,8 +78,19 @@ export default function HymnContentFromService({ seasonInfo, learn }: { seasonIn
             {settings.button}
         </ContentPageSettingPane>
     );
+    const fromCatalog = learn && selectedHymn && typeof state?.learnQuery === "string";
     return <>
-        <BreadCrumb items={[
+        <BreadCrumb items={fromCatalog ? [
+            { title: strings.learn, path: "/Learn" },
+            ...(state.learnQuery ? [{
+                title: languageProperties.isRtl ? "نتائج البحث" : "Search results",
+                path: "/Learn?q=" + encodeURIComponent(state.learnQuery)
+            }] : [
+                { title: seasonInfo.displayName, path: `/Learn/${seasonId}` },
+                { title: service.displayName, path: `/Learn/${seasonId}/${serviceId}` }
+            ]),
+            { title: selectedHymn.displayName }
+        ] : [
             { title: strings.seasons, path: "/Seasons" },
             { title: seasonInfo.displayName, path: `/Seasons/${seasonId}` },
             { title: selectedHymn ? `${service.displayName}: ${selectedHymn.displayName}` : service.displayName }
