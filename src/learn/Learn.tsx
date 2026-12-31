@@ -5,6 +5,7 @@ import { LanguageContext } from '../LanguageContext';
 import { EnvironmentContext } from '../Contexts/Environment/EnvironmentContext';
 import { UserSettingsContext } from '../Contexts/UserSettingsContext';
 import { trackAnalyticsEvent } from '../analytics';
+import { lessonFields } from './insights';
 import LoadingSpinner from '../Components/LoadingSpinner';
 import type { IHymnInfo } from '../Providers/HymnsDataProvider/Models/IHymnInfo';
 import type { Language, View } from '../../vendor/learning/model';
@@ -34,7 +35,12 @@ export default function Learn({ hymns, readerTools }: {
   const page = useRef<HTMLDivElement>(null);
   const { pathname, search, state } = useLocation();
   const route = useNavigate();
-  const { notation, sessionSlug, recordingSlug, hymnId } = useParams();
+  const { notation, sessionSlug, recordingSlug, hymnId, seasonId = '', serviceId = '' } = useParams();
+  const entryPoint = useRef(typeof state?.learnQuery === 'string' ? 'catalog'
+    : state?.learnSource === 'reader' ? (hymnId ? 'hymn' : 'service') : 'direct');
+  const placement = useMemo(() => ({
+    season_id: seasonId, service_id: serviceId, learn_entry: entryPoint.current, nav_language: isRtl ? 'ar' : 'en',
+  }), [seasonId, serviceId, isRtl]);
   const base = readerBase(pathname);
   const hymn = hymnId ?? new URLSearchParams(search).get('hymn');
   const [entries, setEntries] = useState<Entry[]>();
@@ -47,13 +53,24 @@ export default function Learn({ hymns, readerTools }: {
     loadEntries(hymns, languages, cloudFrontUrl, abort.signal).then((data) => {
       if (abort.signal.aborted) return;
       setEntries(data);
-      trackAnalyticsEvent(data.length ? 'learn_open' : 'learn_error', { hymn_count: hymns.length });
     });
     return () => abort.abort();
   }, [hymns, languages, cloudFrontUrl, retry]);
   const resolved = entries && resolveLink(entries, hymn, sessionSlug, recordingSlug);
   const selected = resolved?.entry;
   const take = resolved?.take;
+  const reported = useRef<Entry[]>();
+  useEffect(() => {
+    if (!entries || reported.current === entries) return;
+    reported.current = entries;
+    const fields = { ...placement, hymn_count: hymns.length };
+    if (selected && take) {
+      const view = views(take).find(v => v === notation) ?? initial(take);
+      trackAnalyticsEvent('learn_open', { ...fields, ...lessonFields(selected, take, view) });
+    } else {
+      trackAnalyticsEvent('learn_error', { ...fields, reason: entries.length ? 'link' : 'unavailable' });
+    }
+  }, [entries, selected, take, notation, placement, hymns.length]);
   const multiple = !!entries?.some((e) => e.hymn !== selected?.hymn);
   const selectedId = selected?.hymn.id;
   useEffect(() => {
@@ -130,6 +147,7 @@ export default function Learn({ hymns, readerTools }: {
             readerTools={readerTools}
             choices={choices}
             entry={selected}
+            placement={placement}
             collapsed={multiple && collapsed}
             onToggle={() => setCollapsed((value) => !value)}
             multiple={multiple}

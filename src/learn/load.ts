@@ -19,7 +19,8 @@ type Row = {
 type Session = { schemaVersion: number; id: string; language: Language; recordings: Row[] };
 type Directory = { schemaVersion: number; chanters: Chanter[] };
 type Verse = { isComment?: boolean; columns: { language: string; content: string }[] };
-export type Entry = { hymn: IHymnInfo; offer: Offer; takes: Take[] };
+export type LearningTake = Take & { chanterId?: string };
+export type Entry = { hymn: IHymnInfo; offer: Offer; takes: LearningTake[] };
 
 async function hash(text: string) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -74,7 +75,7 @@ async function recording(
   chanter: Chanter,
   base: string,
   signal: AbortSignal,
-): Promise<Take | undefined> {
+): Promise<LearningTake | undefined> {
   const digest = playbackPath(row);
   const response = await fetch(base + '/' + row.playback, { signal });
   if (!response.ok) throw Error('Playback unavailable');
@@ -101,7 +102,8 @@ async function recording(
     doc.audio.mimeType !== 'audio/mp4'
   )
     throw Error('Audio mismatch');
-  const take: Take = {
+  const take: LearningTake = {
+    chanterId: row.chanterId,
     url: base + '/' + row.audio,
     bridges: row.bridges,
     paragraphs: {},
@@ -169,7 +171,7 @@ export async function loadEntries(
               return recording(h, offer, local, row, chanter, base, signal).catch(() => undefined);
           }),
         );
-        return { hymn: h, offer, takes: takes.filter((t): t is Take => !!t) };
+        return { hymn: h, offer, takes: takes.filter((t): t is LearningTake => !!t) };
       });
   });
   const results = await Promise.allSettled(jobs);

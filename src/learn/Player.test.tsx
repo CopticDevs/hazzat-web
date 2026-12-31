@@ -6,6 +6,7 @@ import { labels } from './labels';
 import Player from './Player';
 
 const mockMedia = {
+  report: jest.fn(),
   audio: { paused: false },
   transport: { positionMs: 0 },
   ms: 0,
