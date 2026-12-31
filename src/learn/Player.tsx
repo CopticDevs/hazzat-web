@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { Language, View } from '../../vendor/learning/model';
 import { preferredView } from '../../vendor/learning/discovery';
 import { timeline, views, type Take } from '../../vendor/learning/practice';
@@ -11,8 +11,10 @@ import type { Entry } from './load';
 import { useMedia, type Loop } from './media';
 import { selectEdge, type Picking } from './selection';
 import Score from './Score';
+import Toolbar from './Toolbar';
 import Dock from './Dock';
 type Props = {
+  readerTools?: (controls?: ReactNode) => ReactNode;
   choices: Entry[];
   entry: Entry;
   recordingId: string | null;
@@ -32,6 +34,7 @@ export function initial(take: Take) {
 }
 
 export default function Player({
+  readerTools = controls => controls,
   choices,
   entry,
   recordingId,
@@ -128,97 +131,59 @@ export default function Player({
   };
   return (
     <section ref={container} className="learn-hymn">
-      <h2>
-        {multiple ? (
-          <button
-            className="learn-summary"
-            aria-expanded={!collapsed}
-            onClick={() => {
-              audio.pause();
-              onToggle();
-              container.current?.scrollIntoView({ block: 'start' });
+      <div className={collapsed ? undefined : 'learn-header'} role="group" aria-label={w.learn}>
+        <h2>
+          {multiple ? (
+            <button
+              className="learn-summary"
+              aria-expanded={!collapsed}
+              onClick={() => {
+                audio.pause();
+                onToggle();
+                container.current?.scrollIntoView({ block: 'start' });
+              }}
+            >
+              <span>{entry.hymn.displayName}</span>
+              {collapsed && (
+                <small>
+                  <bdi>{recordingName(take)}</bdi> · {w[doc.language]}
+                </small>
+              )}
+            </button>
+          ) : (
+            entry.hymn.displayName
+          )}
+        </h2>
+        {!collapsed && readerTools(
+          <Toolbar
+            {...{ choices, entry, take, view, available }}
+            words={w}
+            recording={recordingName(take)}
+            onAudio={(choice, next) => {
+              if (choice === entry) changeRecording(next);
+              else choose(choice, next, initial(next));
             }}
-          >
-            <span>{entry.hymn.displayName}</span>
-            {collapsed && (
-              <small>
-                <bdi>{recordingName(take)}</bdi> · {w[doc.language]}
-              </small>
-            )}
-          </button>
-        ) : (
-          entry.hymn.displayName
+            onFormat={v => {
+              if (view !== v) setPicking(undefined);
+              setOffer(undefined);
+              savePreference(preference, v);
+              choose(entry, take, v);
+              trackAnalyticsEvent('learn_view', { view: v });
+            }}
+            translations={view === 'text' && languages.length > 1 ? translate : undefined}
+            onTranslate={show => {
+              setTranslate(show);
+              savePreference('hazzat.learn.translate', String(show));
+            }}
+          />
         )}
-      </h2>
+      </div>
       {!collapsed && (
         <>
-          {choices.length === 1 ? (
-            <div className="learn-title">{w.name(offer.title)} · {w[doc.language]}</div>
-          ) : (
-            <div className="learn-title learn-variation">
-              <span aria-hidden="true">{w.name(offer.title)} · {w[doc.language]}</span>
-              <select
-                aria-label={w.learn}
-                value={offer.sessionId}
-                onChange={(e) => {
-                  const choice = choices.find((c) => c.offer.sessionId === e.target.value)!;
-                  choose(choice, choice.takes[0], initial(choice.takes[0]));
-                }}
-              >
-                {choices.map((c) => (
-                  <option value={c.offer.sessionId} key={c.offer.sessionId}>
-                    {w.name(c.offer.title)} · {w[c.offer.language]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          <div className="learn-voice">
-            {takes.length === 1 ? (
-              <bdi>{recordingName(take)}</bdi>
-            ) : (
-              <select
-                aria-label={w.recording}
-                value={doc.recordingId}
-                onChange={(e) => changeRecording(takes.find((t) => t.doc.recordingId === e.target.value)!)}
-              >
-                {takes.map((t) => (
-                  <option key={t.doc.recordingId} value={t.doc.recordingId}>
-                    {recordingName(t)}
-                  </option>
-                ))}
-              </select>
-            )}
+          <div className="learn-title">
+            {w.name(offer.title) !== entry.hymn.displayName && <><bdi>{w.name(offer.title)}</bdi> · </>}
+            {w[doc.language]} · <bdi>{recordingName(take)}</bdi>
           </div>
-          <div className="learn-tabs">
-            {available.map((v) => (
-              <button
-                key={v}
-                aria-pressed={view === v}
-                onClick={() => {
-                  if (view !== v) setPicking(undefined);
-                  savePreference(preference, v);
-                  choose(entry, take, v);
-                  trackAnalyticsEvent('learn_view', { view: v });
-                }}
-              >
-                {w[v]}
-              </button>
-            ))}
-          </div>
-          {view === 'text' && languages.length > 1 && (
-            <label className="learn-translations">
-              <input
-                type="checkbox"
-                checked={translate}
-                onChange={(e) => {
-                  setTranslate(e.target.checked);
-                  savePreference('hazzat.learn.translate', String(e.target.checked));
-                }}
-              />{' '}
-              {w.translations}
-            </label>
-          )}
           {transport && (
             <Score
               {...{ take, view, transport, reader, ms }}

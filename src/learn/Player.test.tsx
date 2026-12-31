@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import type { Take } from '../../vendor/learning/practice';
 import type { Entry } from './load';
@@ -47,6 +47,15 @@ function take(id: string, order: number[]): Take {
   };
 }
 
+// jsdom has no native modal dialog implementation.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+});
+
 const words = labels(false);
 const other = take('short', [8, 10]);
 function offerSwitch() {
@@ -54,7 +63,7 @@ function offerSwitch() {
   mockMedia.transport.positionMs = 500;
   const entry = {
     hymn: { displayName: 'O Lord' },
-    offer: { title: { en: 'Annual' } },
+    offer: { sessionId: 'annual', language: 'coptic', title: { en: 'Annual' } },
     takes: [take('all', [6, 8, 4, 10]), other],
   } as Entry;
   render(
@@ -72,7 +81,13 @@ function offerSwitch() {
       navigate={jest.fn()}
     />,
   );
-  fireEvent.change(screen.getByLabelText(words.recording), { target: { value: 'short' } });
+  const audio = screen.getByRole('button', { name: /Audio/ });
+  const format = screen.getByRole('button', { name: /Format/ });
+  expect(within(audio).getByTestId('selector-chevron')).toBeVisible();
+  expect(within(format).queryByTestId('selector-chevron')).toBeNull();
+  fireEvent.click(audio);
+  expect(screen.getByRole('dialog', { name: words.chooseAudio })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: /short/ }));
   expect(screen.getByRole('status')).toHaveTextContent('Verse 8');
 }
 const accept = () => fireEvent.click(screen.getByText(words.next));
@@ -93,4 +108,74 @@ test('a different shared passage needs fresh consent and keeps the pause state',
   mockMedia.audio.paused = true;
   accept();
   expect(mockMedia.activate).toHaveBeenCalledWith(other, 1000, false);
+});
+
+test.each([false, true])('format changes keep the current recording and position (RTL %s)', rtl => {
+  const w = labels(rtl);
+  const current = take('voice', [1]);
+  current.paragraphs.horizontal = [{ paragraph: 1, score: [] }];
+  current.doc.mappings = [...current.doc.mappings, {
+    id: 'h', format: 'horizontal', start: 'b0', end: 'b1',
+    target: { kind: 'stroke', group: 1, stroke: 1 },
+  }];
+  const entry = {
+    hymn: { displayName: 'O Lord' },
+    offer: { sessionId: 'annual', language: 'coptic', title: { en: 'Annual', ar: 'سنوي' } },
+    takes: [current],
+  } as Entry;
+  const navigate = jest.fn();
+  mockMedia.transport.positionMs = 625;
+  render(
+    <Player readerTools={controls => <div className="reader-tools">{controls}</div>} choices={[entry]} entry={entry} recordingId="voice" requested="text"
+      collapsed={false} onToggle={jest.fn()} multiple={false} languages={['coptic', 'english']}
+      words={w} rtl={rtl} navigate={navigate} />,
+  );
+  const format = screen.getByRole('button', { name: w.format + ' · ' + w.text });
+  const heading = screen.getByRole('heading', { name: 'O Lord' });
+  const header = screen.getByRole('group', { name: w.learn });
+  expect(header).toContainElement(heading);
+  expect(header).toContainElement(format);
+  expect(heading.compareDocumentPosition(format) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const audio = screen.getByRole('button', { name: w.audio + ' · voice' });
+  expect(within(audio).queryByTestId('selector-chevron')).toBeNull();
+  expect(within(format).getByTestId('selector-chevron')).toBeVisible();
+  fireEvent.click(audio);
+  expect(screen.getByRole('dialog', { name: w.credits })).toHaveTextContent(rtl ? 'سنوي' : 'Annual');
+  fireEvent.click(screen.getByRole('button', { name: w.close }));
+  fireEvent.click(format);
+  expect(screen.getByRole('button', { name: w.text, pressed: true })).toBeVisible();
+  expect(screen.queryByRole('button', { name: w.vertical })).toBeNull();
+  const translations = screen.getByRole('checkbox', { name: w.translations });
+  fireEvent.click(translations);
+  expect(localStorage.getItem('hazzat.learn.translate')).toBe(String((translations as HTMLInputElement).checked));
+  fireEvent.click(screen.getByRole('button', { name: w.horizontal }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(navigate).toHaveBeenCalledWith(entry, 'voice', 'horizontal');
+  expect(mockMedia.activate).not.toHaveBeenCalled();
+  expect(mockMedia.transport.positionMs).toBe(625);
+});
+
+test('Arabic Audio selects the requested track in another variation and distinguishes unnamed takes', () => {
+  const w = labels(true);
+  const current = take('voice', [1]);
+  const entry = {
+    hymn: { displayName: 'O Lord' },
+    offer: { sessionId: 'annual', language: 'coptic', title: { en: 'Annual', ar: 'سنوي' } },
+    takes: [current],
+  } as Entry;
+  const second = {
+    ...entry,
+    offer: { ...entry.offer, sessionId: 'seasonal', title: { en: 'Seasonal', ar: 'موسمي' } },
+    takes: [take('short', [1]), take('long', [1])],
+  };
+  for (const t of second.takes) t.doc.chanterName = { en: 'Cantor', ar: 'المعلم' };
+  const navigate = jest.fn();
+  render(<Player choices={[entry, second]} entry={entry} recordingId="voice" requested="text"
+    collapsed={false} onToggle={jest.fn()} multiple={false} languages={['coptic']}
+    words={w} rtl navigate={navigate} />);
+  fireEvent.click(screen.getByRole('button', { name: w.audio + ' · voice' }));
+  expect(screen.getByRole('dialog', { name: w.chooseAudio })).toHaveTextContent('بصوت المعلم');
+  expect(screen.getByRole('button', { pressed: true })).toHaveTextContent('voice');
+  fireEvent.click(screen.getByRole('button', { name: /موسمي.*٢/ }));
+  expect(navigate).toHaveBeenCalledWith(second, 'long', 'text');
 });

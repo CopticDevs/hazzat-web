@@ -12,6 +12,13 @@ import "./UserSettingsChanger.css";
 import ContentLanguageChoices from "./ContentLanguageChoices";
 
 export default function UserSettingsChanger() {
+    const { button, dialog } = useReaderSettings();
+    return <>{button}{dialog}</>;
+}
+
+// The Learn toolbar can move or unmount when the selected content languages change.
+// Keep the open dialog in the reader page so those edits do not dismiss Settings.
+export function useReaderSettings() {
     const { languageProperties } = useContext(LanguageContext);
     const { userSettings, setLaser, setHazzatFontColor, setContentFontColor, setContentFontSize, setContentLanguages } = useContext(UserSettingsContext);
     const [expanded, setExpanded] = useState(false);
@@ -21,11 +28,10 @@ export default function UserSettingsChanger() {
     const size = parseFloat(userSettings.englishFontSize) || 18;
     const options = [{ value: "BLACK", label: strings.black }, { value: "MAROON", label: strings.maroon }, { value: "NAVY", label: strings.navy }];
     const sampleStyle = { '--english-font-size': userSettings.englishFontSize, '--content-font-color': readerColor(userSettings.contentFontColor), '--hazzat-font-color': readerColor(userSettings.hazzatFontColor) } as React.CSSProperties;
-    return <>
-        <Button className="reader-tool" variant="light" aria-label={strings.settings} onClick={() => {
+    const button = <Button className="reader-tool" variant="light" aria-label={strings.settings} onClick={() => {
             setExpanded(true); trackAnalyticsEvent("button_click", { event_category: "Engagement", event_label: "Customization Button Clicked" });
-        }}><FontAwesomeIcon icon={faCog} /></Button>
-        <Modal animation={false} show={expanded} onHide={() => setExpanded(false)} aria-labelledby="reader-settings-title" className={languageProperties.isRtl ? "dirRtl" : "dirLtr"}>
+        }}><FontAwesomeIcon icon={faCog} /></Button>;
+    const dialog = <Modal animation={false} show={expanded} onHide={() => setExpanded(false)} aria-labelledby="reader-settings-title" className={languageProperties.isRtl ? "dirRtl" : "dirLtr"}>
             <Modal.Header closeButton closeLabel={strings.close}><Modal.Title id="reader-settings-title">{strings.settings}</Modal.Title></Modal.Header>
             <Modal.Body className="reader-settings">
                 <ContentLanguageChoices included={userSettings.contentLanguages} onChange={setContentLanguages} hint={strings.readerLanguagesHint} />
@@ -67,6 +73,6 @@ export default function UserSettingsChanger() {
                     </label>
                 </fieldset>
             </Modal.Body>
-        </Modal>
-    </>;
+        </Modal>;
+    return { button, dialog };
 }

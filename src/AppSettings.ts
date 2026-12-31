@@ -5,6 +5,7 @@ export const AppSettings: IAppSettings = {
     navigationMenuItems: [
         { id: "home", location: "/" },
         { id: "seasons", location: "/Seasons" },
+        { id: "learn", location: "/Learn" },
         { id: "booklets", location: "/Booklets" },
         { id: "fonts", location: "/Fonts" },
         { id: "help", location: "/Help" },

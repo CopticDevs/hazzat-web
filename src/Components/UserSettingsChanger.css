@@ -108,7 +108,6 @@
 .reader-pointer-sample {
     justify-self: center;
     border-radius: 50%;
-    box-shadow: 0 0 0 1px white;
 }
 
 .dirRtl .modal-header .btn-close { margin-inline-start: auto; margin-inline-end: -.5rem; }
