@@ -12,14 +12,14 @@ afterAll(() => { global.ResizeObserver = observer; });
 
 test('manual scrolling offers follow only while the visible dot is completely outside the reading area', () => {
   document.body.innerHTML = `
-    <div class="reader-tools"></div>
     <div class="learn-hymn">
+      <div class="learn-header"><h2>Hymn</h2><div class="reader-tools"></div></div>
       <div class="learn-score"><span class="laser"></span></div>
       <div class="learn-dock"></div>
     </div>`;
   const laser = document.querySelector<HTMLElement>('.laser')!;
   const rect = (top: number, bottom: number) => ({ top, bottom, left: 50, right: 66 } as DOMRect);
-  document.querySelector('.reader-tools')!.getBoundingClientRect = () => rect(0, 60);
+  document.querySelector('.learn-header')!.getBoundingClientRect = () => rect(0, 60);
   document.querySelector('.learn-dock')!.getBoundingClientRect = () => rect(600, 700);
   const change = jest.fn();
   const page = pageFollow(laser.parentElement!, jest.fn(), change);

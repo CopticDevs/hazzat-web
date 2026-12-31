@@ -105,7 +105,7 @@ test('changing language updates document semantics without resetting reader pref
     expect(document.documentElement).toHaveAttribute('dir', 'ltr');
 });
 
-test.each([[22, '16'], [13, '13'], [3, '6'], [9.5, '11'], [undefined, '11']])(
+test.each([[22, '18'], [16, '16'], [11, '11'], [6, '10'], [9.5, '14'], [undefined, '14']])(
     'saved laser size %s opens at %s px', (size, expected) => {
         localStorage.setItem('hazzat.reader-settings', JSON.stringify({ laser: { size } }));
         render(<UserSettingProvider><UserSettingsChanger /></UserSettingProvider>);
@@ -124,15 +124,15 @@ test('laser preferences stay within the slider range and survive reopening setti
     const view = open();
     expect(screen.getByRole('radio', { name: 'Red' })).toBeChecked();
     const slider = screen.getByRole('slider', { name: 'Pointer size' });
-    expect(slider).toHaveAttribute('min', '6');
-    expect(slider).toHaveAttribute('max', '16');
+    expect(slider).toHaveAttribute('min', '10');
+    expect(slider).toHaveAttribute('max', '18');
     userEvent.click(screen.getByRole('radio', { name: 'Green' }));
-    expect(JSON.parse(localStorage.getItem('hazzat.reader-settings')!).laser.size).toBe(16);
-    fireEvent.change(slider, { target: { value: '6' } });
+    expect(JSON.parse(localStorage.getItem('hazzat.reader-settings')!).laser.size).toBe(18);
+    fireEvent.change(slider, { target: { value: '10' } });
     view.unmount();
     open();
     expect(screen.getByRole('radio', { name: 'Green' })).toBeChecked();
-    expect(screen.getByRole('slider', { name: 'Pointer size' })).toHaveValue('6');
+    expect(screen.getByRole('slider', { name: 'Pointer size' })).toHaveValue('10');
     expect(JSON.parse(localStorage.getItem('hazzat.reader-settings')!).size).toBe(20);
 });
 
