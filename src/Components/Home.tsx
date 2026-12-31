@@ -21,6 +21,7 @@ function Home(props: IProps) {
     const { environmentProperties } = useContext(EnvironmentContext);
     const [currentSeasons, setCurrentSeasons] = useState<SeasonWithDates[]>([]);
     const [upcomingSeasons, setUpcomingSeasons] = useState<SeasonWithDates[]>([]);
+    const [commonSeasons, setCommonSeasons] = useState<SeasonWithDates[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
@@ -41,6 +42,10 @@ function Home(props: IProps) {
                 
                 setCurrentSeasons(current);
                 setUpcomingSeasons(upcoming);
+                setCommonSeasons(seasons.filter(season =>
+                    (!season.isDateSpecific || !season.dateRanges?.length) &&
+                    !current.some(active => active.id === season.id)
+                ));
             } catch (error) {
                 console.error('Error loading seasons:', error);
             } finally {
@@ -51,6 +56,28 @@ function Home(props: IProps) {
         loadSeasons();
     }, [languageProperties, environmentProperties]);
 
+    function seasonSection(className: string, title: string, seasons: SeasonWithDates[]) {
+        return (
+            <div className={`${className} mb-4`}>
+                <h3 className="section-title">{title}</h3>
+                {seasons.map((season) => (
+                    <MyNavLink key={season.id} to={`/Seasons/${season.id}`} className="season-link">
+                        <div className="season-card mb-3">
+                            <p className="navLink season-card-title">
+                                {season.displayName}
+                            </p>
+                            {season.dateStart && season.dateEnd && (
+                                <p className="season-card-date">
+                                    {formatDateRange(season.dateStart, season.dateEnd, languageProperties.localeName)}
+                                </p>
+                            )}
+                        </div>
+                    </MyNavLink>
+                ))}
+            </div>
+        );
+    }
+
     return (
         <div className={languageProperties.isRtl ? "dirRtl home-page" : "home-page"}>
             <MainPaper>
@@ -59,49 +86,12 @@ function Home(props: IProps) {
                     <LoadingSpinner />
                 ) : (
                     <>
-                        {/* Current Season(s) Section */}
-                        <div className="current-seasons-section mb-4">
-                            <h3 className="section-title">
-                                {currentSeasons.length > 1 ? strings.currentSeasons : strings.currentSeason}
-                            </h3>
-                            {currentSeasons.map((season) => (
-                                <MyNavLink key={season.id} to={`/Seasons/${season.id}`} className="season-link">
-                                    <div className="season-card mb-3">
-                                        <p className="navLink season-card-title">
-                                            {season.displayName}
-                                        </p>
-                                        {season.dateStart && season.dateEnd && (
-                                            <p className="season-card-date">
-                                                {formatDateRange(season.dateStart, season.dateEnd, languageProperties.localeName)}
-                                            </p>
-                                        )}
-                                    </div>
-                                </MyNavLink>
-                            ))}
-                        </div>
-
-                        {/* Upcoming Seasons Section */}
-                        {upcomingSeasons.length > 0 && (
-                            <div className="upcoming-seasons-section mb-4">
-                                <h3 className="section-title">
-                                    {strings.upcomingSeasons}
-                                </h3>
-                                {upcomingSeasons.map((season) => (
-                                    <MyNavLink key={season.id} to={`/Seasons/${season.id}`} className="season-link">
-                                        <div className="season-card mb-3">
-                                            <p className="navLink season-card-title">
-                                                {season.displayName}
-                                            </p>
-                                            {season.dateStart && season.dateEnd && (
-                                                <p className="season-card-date">
-                                                    {formatDateRange(season.dateStart, season.dateEnd, languageProperties.localeName)}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </MyNavLink>
-                                ))}
-                            </div>
-                        )}
+                        {seasonSection("current-seasons-section",
+                            currentSeasons.length > 1 ? strings.currentSeasons : strings.currentSeason, currentSeasons)}
+                        {upcomingSeasons.length > 0 &&
+                            seasonSection("upcoming-seasons-section", strings.upcomingSeasons, upcomingSeasons)}
+                        {commonSeasons.length > 0 &&
+                            seasonSection("common-seasons-section", strings.commonSeasons, commonSeasons)}
 
                         {/* Other Services Section */}
                         <div className="other-links-section">

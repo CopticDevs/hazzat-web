@@ -39,3 +39,31 @@ test('home stops loading and keeps navigation usable when seasons fail', async (
     expect(screen.getByRole('link', { name: 'Booklets' })).toBeInTheDocument();
     expect(log).toHaveBeenCalledWith('Error loading seasons:', error);
 });
+
+test('home links common seasons in catalog order after upcoming seasons', async () => {
+    const range = { year: 2026, dateStart: '2026-01-01', dateEnd: '2026-01-02' };
+    const feast = { ...season('feast'), isDateSpecific: true, dateRanges: [range] };
+    const next = { ...feast, id: 'next', displayName: 'Next' };
+    jest.spyOn(HymnsDataProvider.prototype, 'getSeasonList').mockResolvedValue([
+        { ...season('annual'), displayName: 'Annual', dateRanges: [range] },
+        feast, next, { ...feast, id: 'past', displayName: 'Past' },
+        { ...season('weddings'), isDateSpecific: true, dateRanges: [], displayName: 'Coptic Weddings' },
+        { ...season('funeral'), isDateSpecific: true, displayName: 'Funeral' },
+    ]);
+    jest.spyOn(dates, 'getCurrentSeasons').mockReturnValue([feast]);
+    jest.spyOn(dates, 'getUpcomingSeasons').mockReturnValue([next]);
+    render(<MemoryRouter><Home navItems={[]} /></MemoryRouter>);
+    expect(await screen.findByRole('heading', { name: 'Common Seasons' })).toBeVisible();
+    const links = screen.getAllByRole('link').map(link => link.getAttribute('href'));
+    expect(links.filter(path => path?.startsWith('/Seasons/'))).toEqual([
+        '/Seasons/feast', '/Seasons/next', '/Seasons/annual', '/Seasons/weddings', '/Seasons/funeral',
+    ]);
+    expect(screen.getByRole('link', { name: 'Coptic Weddings' })).toBeVisible();
+});
+
+test('Annual appears only once when it is the current season fallback', async () => {
+    jest.spyOn(HymnsDataProvider.prototype, 'getSeasonList').mockResolvedValue([season('Annual')]);
+    render(<MemoryRouter><Home navItems={[]} /></MemoryRouter>);
+    expect(await screen.findByRole('link', { name: 'Annual' })).toBeVisible();
+    expect(screen.queryByText('Common Seasons')).not.toBeInTheDocument();
+});
