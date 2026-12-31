@@ -238,3 +238,12 @@
         }
     }
 }
+
+/* Match the iOS laser while keeping the renderer and preview's theme colors. */
+.learn-score .laser,
+.reader-pointer-sample {
+    --laser-mask: radial-gradient(circle closest-side, black 55%, transparent 100%);
+    -webkit-mask-image: var(--laser-mask);
+    mask-image: var(--laser-mask);
+    box-shadow: none !important; /* Override the shared renderer's inline white ring. */
+}
